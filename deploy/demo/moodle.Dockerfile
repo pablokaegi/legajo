@@ -21,3 +21,6 @@ COPY integraciones/moodle/local/legajolibro/ ./public/local/legajolibro/
 COPY deploy/demo/moodle-init.php /opt/alere/moodle-init.php
 COPY deploy/demo/fixtures/ /opt/alere/fixtures/
 COPY docs/laboratorio-apoyos/comprobacion.gift.txt /opt/alere/fixtures/comprobacion.gift.txt
+# Apache y el inicializador leen estas copias como www-data incluso con un checkout privado.
+RUN chmod 0644 config.php /etc/apache2/sites-available/000-default.conf \
+    && chmod -R u=rwX,go=rX public/local/legajolibro /opt/alere
