@@ -36,7 +36,15 @@ En la prueba del 12/12/2026 se habilitó un segundo intento individual para Ada 
 
 La ficha de Beto deja pendiente la revisión del tiempo adicional. La de Ada queda sin acuerdo. Para repetir la demostración, abrí el historial de cada estudiante. Los dos intentos ya están guardados. Las pruebas locales reproducen también intentos en curso, correcciones parciales y errores de lectura.
 
-Ejecutá las pruebas con datos ficticios en memoria mediante `node --import tsx --test deploy/demo/moodle-lectura.test.mts deploy/demo/blitz-politica.test.mjs deploy/demo/cuestionario-ciencias.test.mts deploy/demo/cruce-ciencias.test.mts`.
+### Trayectoria entre materias
+
+En [Trayectorias](https://legajo.alere.prod.page/gabinete/por-materia), el equipo ve únicamente las materias habilitadas en las que el estudiante tiene matrícula activa. En [Usuarios](https://legajo.alere.prod.page/admin/usuarios), la cuenta ficticia de gabinete tiene seleccionados Ciencias, Matemática y Geografía. Se mantiene desmarcado el acceso institucional. La cuenta administradora sirve para el [recorrido de demostración](RECORRIDO.md).
+
+El cruce de Matemática y Geografía requiere acordar la rúbrica al preparar la actividad. En Moodle, el número de identificación del ítem de calificación lleva el código `ALERE-OBJ-MAGNITUDES-01` para comparar magnitudes o `ALERE-OBJ-DATOS-01` para justificar con datos. Cambiá el sufijo numérico de dos o más cifras por actividad. Usá una calificación numérica de 0 a 2, con 0 sin resolver, 1 parcial y 2 logrado. La fecha es la de calificación. Si se califican simultáneamente varias actividades, el equipo debe revisar el orden. La comparación utiliza los registros fechados con entero válido y código conocido. Las demás notas visibles conservan su escala en la lista por materia.
+
+Las ocho actividades de ambas materias son ejemplos ya calificados en el campus ficticio. El informe consulta Moodle al abrirse. La revisión del apoyo sigue vinculada a Ciencias. Evitá reutilizar un código si los criterios o las escalas son distintos.
+
+Ejecutá las pruebas con datos ficticios en memoria mediante `node --import tsx --test deploy/demo/moodle-lectura.test.mts deploy/demo/blitz-politica.test.mjs deploy/demo/cuestionario-ciencias.test.mts deploy/demo/cruce-ciencias.test.mts deploy/demo/trayectoria.test.mts deploy/demo/objetivos-transversales.test.mts`.
 
 ## Qué cambia en cada servidor
 

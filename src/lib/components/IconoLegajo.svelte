@@ -15,6 +15,13 @@
     trayectoria:'M3 3v18h18M7 16l4-5 3 2 6-8m-5 0h5v5',
     apoyo:'M12 20C7 16 2 13 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 5-5 8-10 12ZM9 12h6m-3-3v6',
     enviar:'M3 10 21 3l-7 18-3-8-8-3ZM11 13 21 3',
+    calendario:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2m4 0h2m-8 3h2',
+    aviso:'M12 3 2 20h20L12 3ZM12 9v5m0 3v.1',
+    listo:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 12l3 3 5-6',
+    salida:'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+    enlace:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
+    informe:'M4 3h11l5 5v13H4zM14 3v6h6M8 13h8m-8 4h5',
+    tablero:'M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z',
     menu:'M3 6h18M3 12h18M3 18h18', flecha:'M4 12h16m-7-7 7 7-7 7'
   };
 </script>

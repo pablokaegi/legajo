@@ -26,7 +26,7 @@
         <select name="alumno" aria-label="Estudiante" class="form-input min-w-0" value={estudiante.id}>
           {#each data.alumnos as a (a.id)}<option value={a.id}>{a.nombre}</option>{/each}
         </select>
-        <button type="submit" class="btn-primary w-auto!">Consultar</button>
+        <button type="submit" class="btn-primary w-auto! shrink-0 whitespace-nowrap">Consultar</button>
       </form>
     {/if}
   </header>
@@ -43,7 +43,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-indigo-800 p-5 text-white print:border print:bg-white print:text-black">
       <div>
         <h3 class="font-serif text-3xl">{estudiante.nombre}</h3>
-        <p class="mt-1 text-sm">{data.materias.length} materias · {calificados} evaluaciones calificadas · {data.objetivos.length} objetivos con rúbrica común</p>
+        <p class="mt-1 text-sm">{data.materias.length} {data.materias.length === 1 ? 'materia' : 'materias'} · {calificados} {calificados === 1 ? 'evaluación calificada' : 'evaluaciones calificadas'} · {data.objetivos.length} {data.objetivos.length === 1 ? 'objetivo' : 'objetivos'} con rúbrica común</p>
       </div>
       <button type="button" class="min-h-11 rounded-lg border border-white/50 px-4 text-sm font-medium hover:bg-white/10 print:hidden" onclick={() => window.print()}>Imprimir informe</button>
     </div>
@@ -106,6 +106,9 @@
           {#each data.materias as m (m.id)}<option value={m.id}>{corta(m.nombre)}</option>{/each}
         </select>
       </header>
+      {#if materia}
+        <p class="mb-2 text-sm font-medium text-indigo-900">Esta lista muestra solo {corta(data.materias.find(m => m.id === materia)?.nombre ?? 'la materia seleccionada')}. El resumen y los objetivos incluyen todas las materias.</p>
+      {/if}
       <p class="mb-2 text-sm text-gray-600">Cada actividad conserva su escala. Las fechas corresponden a la calificación.</p>
       {#each lista as e (e.id)}
         <div class="flex items-center justify-between gap-3 border-t border-gray-100 py-2.5">

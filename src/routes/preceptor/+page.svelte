@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '$lib/components/IconoLegajo.svelte';
   import type { PageProps } from './$types';
   let { data }: PageProps = $props();
 </script>
@@ -64,26 +65,26 @@
 
   <div class="grid grid-cols-2 gap-3 print:hidden">
     <a href="/preceptor/faltas" class="card hover:border-indigo-300 transition-colors text-center py-6 space-y-2">
-      <div class="text-3xl">📅</div>
+      <div class="flex justify-center text-indigo-700"><Icono nombre="calendario" size={26} /></div>
       <p class="font-semibold text-gray-800">Faltas</p>
-      <p class="text-xs text-gray-400">Registrar y consultar ausencias</p>
+      <p class="text-xs text-gray-600">Registrar y consultar ausencias</p>
     </a>
     <a href="/preceptor/amonestaciones" class="card hover:border-indigo-300 transition-colors text-center py-6 space-y-2">
-      <div class="text-3xl">⚠️</div>
+      <div class="flex justify-center text-indigo-700"><Icono nombre="aviso" size={26} /></div>
       <p class="font-semibold text-gray-800">Amonestaciones</p>
-      <p class="text-xs text-gray-400">Leve, mediana y grave</p>
+      <p class="text-xs text-gray-600">Leve, mediana y grave</p>
     </a>
     {#if data.puedeReincorporar}
       <a href="/preceptor/reincorporaciones" class="card hover:border-indigo-300 transition-colors text-center py-6 space-y-2">
-        <div class="text-3xl">✅</div>
+        <div class="flex justify-center text-indigo-700"><Icono nombre="listo" size={26} /></div>
         <p class="font-semibold text-gray-800">Reincorporaciones</p>
-        <p class="text-xs text-gray-400">Vuelta a clases</p>
+        <p class="text-xs text-gray-600">Vuelta a clases</p>
       </a>
     {/if}
     <a href="/preceptor/actas" class="card hover:border-indigo-300 transition-colors text-center py-6 space-y-2">
-      <div class="text-3xl">📄</div>
+      <div class="flex justify-center text-indigo-700"><Icono nombre="informe" size={26} /></div>
       <p class="font-semibold text-gray-800">Actas</p>
-      <p class="text-xs text-gray-400">Documentos de seguimiento</p>
+      <p class="text-xs text-gray-600">Documentos de seguimiento</p>
     </a>
   </div>
 </div>

@@ -23,10 +23,11 @@ export function sintetizarObjetivos(filas: Evidencia[]) {
     if (!serie.length) return [];
     const ultimo = serie[serie.length - 1];
     const previo = serie.at(-2);
-    const simultaneas = previo?.fecha === ultimo.fecha;
+    // Ante un empate la posición en Moodle no determina qué se evaluó primero.
+    const simultaneas = !!previo && (previo.fecha === ultimo.fecha || previo.fecha === serie.at(-3)?.fecha);
     let seguidas = 0;
     for (let i = serie.length - 1; i >= 0 && serie[i].nota < 2; i--) {
-      if (i < serie.length - 1 && serie[i].fecha === serie[i+1].fecha) break;
+      if (serie[i].fecha === serie[i-1]?.fecha) break;
       seguidas++;
     }
     const reiterado = !simultaneas && seguidas >= 2;
@@ -35,6 +36,8 @@ export function sintetizarObjetivos(filas: Evidencia[]) {
       : reiterado ? seguidas + ' actividades seguidas por reforzar' + (materias > 1 ? ' en ' + materias + ' materias' : '')
       : ultimo.nota === 2 && previo.nota === 2 ? 'Logrado en las dos últimas'
       : ultimo.nota > previo.nota ? 'Avance en la última actividad' : 'Revisar la última actividad';
-    return [{ clave, titulo, serie, lectura, reiterado, accion: !simultaneas && ultimo.nota === 2 ? transferir : revisar }];
+    return [{ clave, titulo, serie, lectura, reiterado, accion: simultaneas
+      ? 'Revisá con el equipo las actividades calificadas al mismo tiempo antes de interpretar su evolución.'
+      : ultimo.nota === 2 ? transferir : revisar }];
   });
 }

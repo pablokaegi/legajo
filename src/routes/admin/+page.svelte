@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '$lib/components/IconoLegajo.svelte';
   let { data } = $props();
 
   const ROL_LABEL: Record<string, string> = {
@@ -11,10 +12,10 @@
   };
 
   const accesos = [
-    { href: '/admin/usuarios',   icon: '🔑', titulo: 'Usuarios y permisos', desc: 'Crear cuentas y asignar cursos a docentes, preceptores y gabinete.' },
-    { href: '/admin/status',     icon: '🔌', titulo: 'Conexión a Moodle', desc: 'Comprobar el acceso a matrícula, calificaciones y servicios del campus.' },
-    { href: '/admin/actividad',  icon: '📜', titulo: 'Actividad reciente', desc: 'Consultar las acciones registradas, sus responsables y fechas.' },
-    { href: '/admin/conectados', icon: '👥', titulo: 'Últimos conectados', desc: 'Sesiones recientes de los usuarios.' }
+    { href: '/admin/usuarios',   icon: 'grupos', titulo: 'Usuarios y permisos', desc: 'Crear cuentas y asignar cursos a docentes, preceptores y gabinete.' },
+    { href: '/admin/status',     icon: 'enlace', titulo: 'Conexión a Moodle', desc: 'Comprobar el acceso a matrícula, calificaciones y servicios del campus.' },
+    { href: '/admin/actividad',  icon: 'historial', titulo: 'Actividad reciente', desc: 'Consultar las acciones registradas, sus responsables y fechas.' },
+    { href: '/admin/conectados', icon: 'grupos', titulo: 'Últimos conectados', desc: 'Sesiones recientes de los usuarios.' }
   ];
 </script>
 
@@ -58,8 +59,8 @@
   <!-- Accesos -->
   <div class="space-y-2">
     {#each accesos as a}
-      <a href={a.href} class="card block hover:border-indigo-300 transition-colors flex items-center gap-3">
-        <span class="text-2xl flex-shrink-0">{a.icon}</span>
+      <a href={a.href} class="card hover:border-indigo-300 transition-colors flex items-center gap-3">
+        <span class="rounded-xl bg-indigo-100 p-3 text-indigo-800"><Icono nombre={a.icon} size={22} /></span>
         <div class="min-w-0">
           <p class="text-sm font-semibold text-gray-800">{a.titulo}</p>
           <p class="text-xs text-gray-500">{a.desc}</p>

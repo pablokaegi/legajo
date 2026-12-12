@@ -41,3 +41,14 @@ test('dos calificaciones simultáneas no establecen una evolución', () => {
   assert.equal(o.reiterado,false);
   assert.equal(o.lectura,'Resultados simultáneos');
 });
+
+test('el orden de los ítems de una tanda anterior no determina una tendencia', () => {
+  for (const notas of [[2,1],[1,2]]) {
+    const tanda = [item(1,notas[0]), { ...item(2,notas[1]), fecha:item(1,0).fecha }];
+    const [una] = sintetizarObjetivos([...tanda, item(3,1)]);
+    assert.equal(una.reiterado,false);
+    assert.equal(una.lectura,'Resultados simultáneos');
+    const [dos] = sintetizarObjetivos([...tanda, item(3,1), item(4,1)]);
+    assert.equal(dos.lectura,'2 actividades seguidas por reforzar en 2 materias');
+  }
+});
