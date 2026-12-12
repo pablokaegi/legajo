@@ -5,7 +5,7 @@ import {
   agregarIntervencion,
   listarEquipoGabinete
 } from '$lib/server/services/gabinete.js';
-import { exigirGabinete } from '$lib/server/gabinete/acceso.js';
+import { exigirGabinete, ambitoCasos } from '$lib/server/gabinete/acceso.js';
 import {
   ESTADOS_CASO,
   ESTADO_IDS,
@@ -23,18 +23,18 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 function idDe(param: string): number {
   const id = Number(param);
-  if (!Number.isInteger(id) || id <= 0) error(400, 'Caso inválido');
+  if (!Number.isSafeInteger(id) || id <= 0) error(400, 'Caso inválido');
   return id;
 }
 
 export const load: PageServerLoad = async ({ locals, params }) => {
-  await exigirGabinete(locals.usuario);
-  const caso = await obtenerCaso(idDe(params.id));
+  const usuarioId = await exigirGabinete(locals.usuario);
+  const caso = await obtenerCaso(idDe(params.id), await ambitoCasos(usuarioId));
   if (!caso) error(404, 'Caso no encontrado');
   return {
     ...caso,
     categorias: parseCategorias(caso.caso.categoriasJson),
-    equipo: await listarEquipoGabinete(),
+    equipo: await listarEquipoGabinete(caso.caso.cursoMoodleId),
     estados: ESTADOS_CASO,
     tipos: TIPOS_INTERVENCION,
     guia: GUIA_POR_NIVEL,
@@ -46,7 +46,7 @@ export const actions: Actions = {
   actualizar: async ({ request, locals, params }) => {
     const usuarioId = await exigirGabinete(locals.usuario);
     const id = idDe(params.id);
-    const actual = await obtenerCaso(id);
+    const actual = await obtenerCaso(id, await ambitoCasos(usuarioId));
     if (!actual) return fail(404, { error: 'Caso no encontrado.' });
     const fd = await request.formData();
 
@@ -62,7 +62,7 @@ export const actions: Actions = {
     if (![1, 2, 3].includes(nivel)) return fail(400, { error: 'Nivel inválido.' });
     if (revision && !FECHA.test(revision)) return fail(400, { error: 'Fecha de revisión inválida.' });
     if (!motivo) return fail(400, { error: 'El motivo no puede quedar vacío.' });
-    const equipo = await listarEquipoGabinete();
+    const equipo = await listarEquipoGabinete(actual.caso.cursoMoodleId);
     const responsableId = respRaw ? Number(respRaw) : null;
     if (responsableId != null && !equipo.some((p) => p.id === responsableId))
       return fail(400, { error: 'El responsable tiene que ser del gabinete.' });
@@ -86,7 +86,7 @@ export const actions: Actions = {
   intervencion: async ({ request, locals, params }) => {
     const usuarioId = await exigirGabinete(locals.usuario);
     const id = idDe(params.id);
-    const actual = await obtenerCaso(id);
+    const actual = await obtenerCaso(id, await ambitoCasos(usuarioId));
     if (!actual) return fail(404, { error: 'Caso no encontrado.' });
     const fd = await request.formData();
     const tipo = String(fd.get('tipo') ?? '');

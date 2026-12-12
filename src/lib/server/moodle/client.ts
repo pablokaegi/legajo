@@ -84,15 +84,20 @@ export const moodle = {
     }
   },
 
-  async getCourses(): Promise<MoodleCourse[]> {
+  async getCourses(actualizar = false): Promise<MoodleCourse[]> {
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
-    const cached = await db.select()
+    const cached = actualizar ? [] : await db.select()
       .from(cacheCursos)
       .where(gte(cacheCursos.cachedAt, oneHourAgo));
 
     if (cached.length > 0) {
-      return cached.map(c => JSON.parse(c.dataJson) as MoodleCourse);
+      try {
+        const datos = cached.map(c => JSON.parse(c.dataJson) as MoodleCourse);
+        if (datos.every(c => c && Number.isSafeInteger(c.id))) return datos;
+      } catch {
+        // Si una fila está dañada, recuperar todo el catálogo desde Moodle.
+      }
     }
 
     try {
@@ -162,7 +167,11 @@ export const moodle = {
     try {
       const grades = await getAdapterInstance().getGradeItems(courseId, userId);
       await logSync('grade_items', 'ok', `Notas de usuario ${userId} en curso ${courseId}`);
-      return grades;
+      return {
+        ...grades,
+        gradeitems: grades.gradeitems.filter(i => !i.gradeishidden && !i.gradehiddenbydate).map(i =>
+          i.gradeneedsupdate ? { ...i, graderaw: null, gradepercent: null, gradeformatted: '', feedback: null } : i)
+      };
     } catch (err) {
       const msg = toMoodleErrorMessage(err);
       await logSync('grade_items', 'error', msg, { courseId, userId });

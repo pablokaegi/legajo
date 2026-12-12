@@ -1,3 +1,4 @@
+import { hoyCordoba } from '../../../routes/preceptor/fecha.js';
 import { and, desc, eq, inArray, like, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db/index.js';
@@ -11,8 +12,8 @@ export const AlumnoFaltaSchema = z.object({
 });
 
 export const NuevaFaltaSchema = z.object({
-  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida (YYYY-MM-DD)').refine(
-    (f) => f <= new Date().toISOString().split('T')[0],
+  fecha: z.string().date('Fecha inválida').refine(
+    (f) => f <= hoyCordoba(),
     'La fecha no puede ser futura'
   ),
   tipo: z.enum(['ausente', 'retraso', 'salida_anticipada', 'otra']),

@@ -1,5 +1,6 @@
 <script lang="ts">
-  let { data } = $props();
+  import type { PageProps } from './$types';
+  let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
@@ -7,10 +8,61 @@
 </svelte:head>
 
 <div class="space-y-3">
-  <h1 class="text-xl font-bold text-gray-900">Panel de preceptor</h1>
-  <p class="text-sm text-gray-500">Seleccioná una sección para comenzar.</p>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-xl font-bold text-gray-900">Preceptoría · Asistencia</h1>
+    <a class="rounded-lg bg-indigo-700 px-4 py-3 text-sm font-semibold text-white print:hidden"
+      href="/preceptor/faltas/nueva">Registrar falta</a>
+  </div>
+  <section class="card space-y-3">
+    <h2 class="font-semibold text-gray-900">Informe mensual por estudiante</h2>
+    {#if data.cursos.length}
+      <form method="GET" class="flex flex-wrap items-end gap-2 print:hidden">
+        <label class="min-w-0 flex-auto"><span class="form-label">Curso</span>
+          <select name="curso" class="form-input">
+            {#each data.cursos as c (c.id)}
+              <option value={c.id} selected={c.id === data.curso?.id}>{c.nombre}</option>
+            {/each}
+          </select>
+        </label>
+        <label><span class="form-label">Mes</span>
+          <input type="month" class="form-input" name="mes" required value={data.mes} max={data.hoy.slice(0, 7)} />
+        </label>
+        <button type="submit" class="rounded-lg bg-indigo-100 px-4 py-3 text-sm font-semibold text-indigo-800">Consultar</button>
+      </form>
+    {/if}
+    {#if data.sinLectura}
+      <p role="status" class="text-sm text-amber-800">No se pudo consultar la matrícula de Moodle. El registro de faltas sigue disponible.</p>
+    {:else if !data.curso}
+      <p class="text-sm text-gray-700">No hay cursos disponibles para tu cuenta.</p>
+    {:else if !data.alumnos.length}
+      <p class="text-sm text-gray-700">Este curso no tiene estudiantes activos.</p>
+    {:else}
+      {@const curso = data.curso}
+      <p class="text-sm text-gray-700">{curso.nombre} · {data.mes.split('-').reverse().join('/')} · Matrícula activa de Moodle</p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-center text-sm tabular-nums">
+          <thead class="bg-indigo-50 text-indigo-800">
+            <tr><th scope="col" class="p-2 text-left">Estudiante</th><th scope="col">Ausencias</th>
+              <th scope="col" class="px-2">Retrasos</th><th scope="col">Salidas anticipadas</th></tr>
+          </thead>
+          <tbody>
+            {#each data.alumnos as a (a.id)}
+              <tr class="border-b border-gray-100">
+                <th scope="row" class="p-2 text-left">
+                  <a class="inline-block py-2 text-indigo-700 underline underline-offset-2" href={'/preceptor/legajo/' + a.id + '?curso=' + curso.id}>{a.nombre}</a>
+                </th>
+                <td>{a.ausencias}</td><td>{a.retrasos}</td><td>{a.salidas}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-gray-600">Cada columna cuenta días distintos con registros del curso. Un cero indica que no hay incidencias de ese tipo. La asistencia diaria requiere confirmación.</p>
+      <button type="button" class="btn-secondary text-sm print:hidden" onclick={() => window.print()}>Imprimir informe o guardar PDF</button>
+    {/if}
+  </section>
 
-  <div class="grid grid-cols-2 gap-3">
+  <div class="grid grid-cols-2 gap-3 print:hidden">
     <a href="/preceptor/faltas" class="card hover:border-indigo-300 transition-colors text-center py-6 space-y-2">
       <div class="text-3xl">📅</div>
       <p class="font-semibold text-gray-800">Faltas</p>

@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { exigirGestion } from '$lib/server/services/gestionEscolar.js';
 import { redirect, error, fail } from '@sveltejs/kit';
 import { obtenerEfemeride, editarEfemeride, eliminarEfemeride } from '$lib/server/services/efemerides.js';
 import { esPreceptorODirectivo } from '$lib/server/services/authz.js';
@@ -5,6 +7,7 @@ import type { PageServerLoad, Actions } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
   if (!locals.usuario) throw redirect(303, '/auth');
+  await exigirGestion(locals.usuario.usuarioId);
   const id = parseInt(params.id, 10);
   if (isNaN(id)) error(400, 'ID inválido');
   const ev = await obtenerEfemeride(id);
@@ -21,6 +24,8 @@ export const actions: Actions = {
     const fd = await request.formData();
     const titulo = (fd.get('titulo') as string)?.trim();
     const fecha  = (fd.get('fecha') as string)?.trim();
+    if (!z.string().date().safeParse(fecha).success) return fail(400, { error: 'Fecha inválida.' });
+    if (fd.has('estado') && !['planificado', 'realizado', 'cancelado'].includes(String(fd.get('estado')))) return fail(400, { error: 'Estado inválido.' });
     if (!titulo || !fecha) return fail(400, { error: 'Título y fecha requeridos' });
 
     const cursosRaw = (fd.get('cursosResponsables') as string)?.trim() ?? '';

@@ -7,7 +7,7 @@ import { reincorporaciones } from '../db/schema.js';
 export const NuevaReincorporacionSchema = z.object({
   alumnoMoodleId: z.number().int().positive(),
   alumnoNombre: z.string().min(1).max(200),
-  fechaReincorporacion: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida'),
+  fechaReincorporacion: z.string().date('Fecha inválida'),
   observaciones: z.string().max(3000).optional(),
   documentoUrl: z.string().url('URL inválida').max(500).optional(),
   linkedFaltaId: z.number().int().positive().optional()

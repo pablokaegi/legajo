@@ -111,7 +111,7 @@ export const actions: Actions = {
     });
 
     const redirectTo = url.searchParams.get('redirect') ?? '/';
-    redirect(303, redirectTo);
+    redirect(303, /^\/(?![\/\\])[^\s\\]*$/.test(redirectTo) ? redirectTo : '/');
   },
 
   logout: async ({ cookies, locals, request }) => {

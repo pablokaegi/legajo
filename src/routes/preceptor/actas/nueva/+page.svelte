@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { hoyCordoba } from '../../fecha.js';
   import { enhance } from '$app/forms';
   import type { MoodleUser } from '$lib/server/moodle/types';
 
   let { data, form } = $props();
 
   let guardando  = $state(false);
-  let fecha      = $state(new Date().toISOString().split('T')[0]);
+  let fecha      = $state(hoyCordoba());
   let tareas     = $state<{ descripcion: string; dueDate: string }[]>([]);
 
   // Alumnos vinculados (opcional)

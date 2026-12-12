@@ -236,15 +236,19 @@
           <div class="flex gap-4 text-sm">
             <div class="flex items-center gap-1">
               <span class="text-gray-500">Actitud</span>
-              <span class="font-semibold text-indigo-600">{obs.actitud}/5</span>
-              <span>{actitudLabel(obs.actitud)}</span>
+              {#if obs.actitud != null}
+                <span class="font-semibold text-indigo-600">{obs.actitud}/5</span>
+                <span>{actitudLabel(obs.actitud)}</span>
+              {:else}—{/if}
             </div>
             <div class="flex items-center gap-1">
               <span class="text-gray-500">Part.</span>
-              <span class="font-semibold text-indigo-600">{obs.participacion}/5</span>
+              <span class="font-semibold text-indigo-600">{obs.participacion == null ? '—' : obs.participacion + '/5'}</span>
             </div>
             <div class="flex items-center gap-1">
-              {#if obs.tareaCompleta}
+              {#if obs.tareaCompleta == null}
+                <span class="text-gray-500">Tarea —</span>
+              {:else if obs.tareaCompleta}
                 <span class="badge-ok">Tarea ✓</span>
               {:else}
                 <span class="badge-error">Tarea ✗</span>

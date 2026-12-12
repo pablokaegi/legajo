@@ -1,3 +1,4 @@
+import { hoyCordoba } from '../../../routes/preceptor/fecha.js';
 import { and, desc, eq, inArray, like } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db/index.js';
@@ -7,8 +8,8 @@ import { amonestaciones } from '../db/schema.js';
 export const NuevaAmonestacionSchema = z.object({
   alumnoMoodleId: z.number().int().positive(),
   alumnoNombre: z.string().min(1).max(200),
-  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
-    (f) => f <= new Date().toISOString().split('T')[0],
+  fecha: z.string().date('Fecha inválida').refine(
+    (f) => f <= hoyCordoba(),
     'La fecha no puede ser futura'
   ),
   gravedad: z.enum(['leve', 'mediana', 'grave']),
@@ -23,8 +24,8 @@ export const NuevaAmonestacionBulkSchema = z.object({
     alumnoMoodleId: z.number().int().positive(),
     alumnoNombre: z.string().min(1).max(200)
   })).min(1).max(500),
-  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
-    (f) => f <= new Date().toISOString().split('T')[0],
+  fecha: z.string().date('Fecha inválida').refine(
+    (f) => f <= hoyCordoba(),
     'La fecha no puede ser futura'
   ),
   gravedad: z.enum(['leve', 'mediana', 'grave']),

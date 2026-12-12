@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { exigirGestion } from '$lib/server/services/gestionEscolar.js';
 import { redirect, error, fail } from '@sveltejs/kit';
 import { crearEfemeride } from '$lib/server/services/efemerides.js';
 import { esPreceptorODirectivo } from '$lib/server/services/authz.js';
@@ -5,6 +7,7 @@ import type { PageServerLoad, Actions } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
   if (!locals.usuario) throw redirect(303, '/auth');
+  await exigirGestion(locals.usuario.usuarioId);
   return {};
 };
 
@@ -17,6 +20,8 @@ export const actions: Actions = {
 
     const titulo = (fd.get('titulo') as string)?.trim();
     const fecha  = (fd.get('fecha') as string)?.trim();
+    if (!z.string().date().safeParse(fecha).success) return fail(400, { error: 'Fecha inválida.' });
+    if (fd.has('estado') && !['planificado', 'realizado', 'cancelado'].includes(String(fd.get('estado')))) return fail(400, { error: 'Estado inválido.' });
     if (!titulo || !fecha) return fail(400, { error: 'Título y fecha son requeridos' });
 
     // Cursos responsables: textarea con uno por línea → JSON
@@ -37,8 +42,7 @@ export const actions: Actions = {
         estado:             (fd.get('estado') as string) || 'planificado',
         notas:              (fd.get('notas') as string)?.trim() || undefined
       });
-    } catch (e) {
-      console.error('[efemerides] Error al crear:', e);
+    } catch {
       return fail(500, { error: 'Error al guardar la efeméride' });
     }
     throw redirect(303, `/institucional/efemerides/${id}`);

@@ -18,16 +18,20 @@
   let status = $state<StatusData | null>(null);
   let loading = $state(true);
 
-  onMount(async () => {
+  async function comprobar() {
+    loading = true;
     try {
-      const res = await fetch('/api/moodle/status');
-      status = await res.json();
-    } catch (err) {
+      const res = await fetch('/api/moodle/status', { cache: 'no-store' });
+      status = res.ok ? await res.json() : { ok: false, error: res.status === 403 || res.status === 401
+        ? 'Ingresá con una cuenta de administración para consultar Moodle.'
+        : 'No se pudo consultar Moodle. Verificá la disponibilidad del campus y los permisos del servicio de lectura.' };
+    } catch {
       status = { ok: false, error: 'No se pudo conectar con el servidor' };
     } finally {
       loading = false;
     }
-  });
+  }
+  onMount(comprobar);
 
 </script>
 
@@ -36,7 +40,10 @@
 </svelte:head>
 
 <div class="space-y-4">
-  <h1 class="text-xl font-bold text-gray-900">Estado de Moodle</h1>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-xl font-bold text-gray-900">Estado de Moodle</h2>
+    <button class="btn-secondary w-auto text-sm" disabled={loading} onclick={comprobar}>Verificar conexión</button>
+  </div>
 
   {#if loading}
     <div class="card text-center py-10">
@@ -155,10 +162,10 @@
             <div class="flex-1 min-w-0">
               <span class="font-medium text-gray-700">{log.tipo}</span>
               <span class="mx-1">—</span>
-              <span class="break-all">{log.mensaje}</span>
+              <span>{log.status === 'ok' ? 'Correcto' : 'Revisar conexión'}</span>
             </div>
-            <span class="text-gray-300 whitespace-nowrap flex-shrink-0">
-              {new Date(log.createdAt).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+            <span class="text-gray-600 whitespace-nowrap flex-shrink-0">
+              {new Date(log.createdAt).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Argentina/Cordoba', hour12: false })}
             </span>
           </div>
         {/each}

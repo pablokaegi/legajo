@@ -110,7 +110,7 @@ export const cacheCursos = mysqlTable('cache_cursos', {
 // ─── Faltas ───────────────────────────────────────────────────────────────────
 export const faltas = mysqlTable('faltas', {
   id: bigint('id', { mode: 'number', unsigned: true }).primaryKey().autoincrement(),
-  fecha: date('fecha').notNull(),
+  fecha: date('fecha', { mode: 'string' }).notNull(),
   tipo: varchar('tipo', { length: 32 }).notNull(), // ausente|retraso|salida_anticipada|otra
   descripcion: text('descripcion'),
   preceptorId: int('preceptor_id').notNull().references(() => usuarios.id),
@@ -141,7 +141,7 @@ export const amonestaciones = mysqlTable('amonestaciones', {
   id: bigint('id', { mode: 'number', unsigned: true }).primaryKey().autoincrement(),
   alumnoMoodleId: int('alumno_moodle_id').notNull(),
   alumnoNombre: varchar('alumno_nombre', { length: 200 }).notNull(),
-  fecha: date('fecha').notNull(),
+  fecha: date('fecha', { mode: 'string' }).notNull(),
   gravedad: varchar('gravedad', { length: 8 }).notNull(), // leve|mediana|grave
   motivo: text('motivo').notNull(),
   preceptorId: int('preceptor_id').notNull().references(() => usuarios.id),
@@ -160,7 +160,7 @@ export const reincorporaciones = mysqlTable('reincorporaciones', {
   id: bigint('id', { mode: 'number', unsigned: true }).primaryKey().autoincrement(),
   alumnoMoodleId: int('alumno_moodle_id').notNull(),
   alumnoNombre: varchar('alumno_nombre', { length: 200 }).notNull(),
-  fechaReincorporacion: date('fecha_reincorporacion').notNull(),
+  fechaReincorporacion: date('fecha_reincorporacion', { mode: 'string' }).notNull(),
   preceptorId: int('preceptor_id').notNull().references(() => usuarios.id),
   observaciones: text('observaciones'),
   documentoUrl: varchar('documento_url', { length: 500 }),
@@ -173,7 +173,7 @@ export const reincorporaciones = mysqlTable('reincorporaciones', {
 // ─── Actas ────────────────────────────────────────────────────────────────────
 export const actas = mysqlTable('actas', {
   id: bigint('id', { mode: 'number', unsigned: true }).primaryKey().autoincrement(),
-  fecha: date('fecha').notNull(),
+  fecha: date('fecha', { mode: 'string' }).notNull(),
   titulo: varchar('titulo', { length: 300 }).notNull(),
   resumen: text('resumen').notNull(),
   acuerdos: text('acuerdos'),
@@ -203,7 +203,7 @@ export const actasTareas = mysqlTable('actas_tareas', {
   actaId: bigint('acta_id', { mode: 'number', unsigned: true }).notNull().references(() => actas.id, { onDelete: 'cascade' }),
   descripcion: text('descripcion').notNull(),
   responsableId: int('responsable_id').references(() => usuarios.id, { onDelete: 'set null' }),
-  dueDate: date('due_date'),
+  dueDate: date('due_date', { mode: 'string' }),
   estado: varchar('estado', { length: 16 }).notNull().default('pendiente'), // pendiente|en_progreso|completada
   createdAt: timestamp('created_at').defaultNow().notNull()
 });
@@ -255,7 +255,7 @@ export const jobs = mysqlTable('jobs', {
 // ─── Efemérides / Actos escolares ────────────────────────────────────────────
 export const efemerides = mysqlTable('efemerides', {
   id:                  int('id').primaryKey().autoincrement(),
-  fecha:               date('fecha').notNull(),
+  fecha:               date('fecha', { mode: 'string' }).notNull(),
   titulo:              varchar('titulo', { length: 200 }).notNull(),
   descripcion:         text('descripcion'),
   cursosResponsables:  text('cursos_responsables'),  // JSON: [{cursoId,cursoNombre}]
@@ -273,7 +273,7 @@ export const efemerides = mysqlTable('efemerides', {
 export const salidas = mysqlTable('salidas', {
   id:                  int('id').primaryKey().autoincrement(),
   titulo:              varchar('titulo', { length: 200 }).notNull(),
-  fecha:               date('fecha').notNull(),
+  fecha:               date('fecha', { mode: 'string' }).notNull(),
   destino:             varchar('destino', { length: 300 }).notNull(),
   descripcion:         text('descripcion'),
   responsableNombre:   varchar('responsable_nombre', { length: 200 }).notNull(),

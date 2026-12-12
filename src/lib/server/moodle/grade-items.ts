@@ -5,7 +5,6 @@ export type MoodleGradeItemRest = Omit<MoodleGradeItem, 'graderaw' | 'gradeperce
   gradepercent?: number | null;
   gradeformatted?: string;
   feedback?: string | null;
-  scaleid?: number;
 };
 
 export function normalizarItemCalificacion(item: MoodleGradeItemRest): MoodleGradeItem {
@@ -26,6 +25,14 @@ export function normalizarItemCalificacion(item: MoodleGradeItemRest): MoodleGra
     itemmodule: item.itemmodule,
     iteminstance: item.iteminstance,
     itemnumber: item.itemnumber,
+    idnumber: typeof item.idnumber === 'string' ? item.idnumber.trim() || null : null,
+    scaleid: item.scaleid ?? null,
+    gradedategraded: item.gradedategraded && Number.isSafeInteger(item.gradedategraded) &&
+      item.gradedategraded > 0 && Number.isFinite(new Date(item.gradedategraded * 1000).getTime())
+      ? item.gradedategraded : null,
+    gradeishidden: !!item.gradeishidden,
+    gradehiddenbydate: !!item.gradehiddenbydate,
+    gradeneedsupdate: !!item.gradeneedsupdate,
     grademin: item.grademin,
     grademax: item.grademax,
     graderaw: nota,

@@ -1,14 +1,16 @@
-import { and, gt, isNull } from 'drizzle-orm';
+import { and, count, gt, isNull } from 'drizzle-orm';
+import { exigirAdmin } from './acceso.server.js';
 import { db } from '$lib/server/db/index.js';
 import { usuarios, roles, sessions } from '$lib/server/db/schema.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async () => {
-  const [usuariosRows, rolesRows, sesionesActivas] = await Promise.all([
+export const load: PageServerLoad = async ({ locals, setHeaders }) => {
+  exigirAdmin(locals.usuario, setHeaders);
+  const [usuariosRows, rolesRows, [sesiones]] = await Promise.all([
     db.select({ id: usuarios.id, activo: usuarios.activo }).from(usuarios),
-    db.select({ rol: roles.rol }).from(roles),
+    db.selectDistinct({ rol: roles.rol, usuarioId: roles.usuarioId }).from(roles),
     db
-      .select({ id: sessions.id })
+      .select({ cantidad: count() })
       .from(sessions)
       .where(and(gt(sessions.expiresAt, new Date()), isNull(sessions.revokedAt)))
   ]);
@@ -20,7 +22,7 @@ export const load: PageServerLoad = async () => {
   return {
     totalUsuarios: usuariosRows.length,
     usuariosActivos: usuariosRows.filter((u) => u.activo).length,
-    sesionesActivas: sesionesActivas.length,
+    sesionesActivas: sesiones.cantidad,
     porRol
   };
 };

@@ -2,7 +2,9 @@
 // El control de acceso (solo gabinete/admin) está en las rutas; acá no se
 // asume nada sobre quién llama.
 
-import { and, desc, eq, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
+import { filtroCasos, type AmbitoCasos } from '../gabinete/acceso.js';
+import { alcanceGabinete } from './authz.js';
 import { db } from '../db/index.js';
 import {
   gabineteCasos,
@@ -57,11 +59,12 @@ export async function crearCaso(data: {
 }
 
 /** Caso abierto (no cerrado) más reciente del alumno, si existe. */
-export async function casoAbiertoDe(alumnoMoodleId: number) {
+export async function casoAbiertoDe(alumnoMoodleId: number, cursoId: number | null) {
   const [c] = await db
     .select()
     .from(gabineteCasos)
-    .where(and(eq(gabineteCasos.alumnoMoodleId, alumnoMoodleId), ne(gabineteCasos.estado, 'cerrado')))
+    .where(and(eq(gabineteCasos.alumnoMoodleId, alumnoMoodleId), ne(gabineteCasos.estado, 'cerrado'),
+      cursoId === null ? isNull(gabineteCasos.cursoMoodleId) : eq(gabineteCasos.cursoMoodleId, cursoId)))
     .orderBy(desc(gabineteCasos.createdAt))
     .limit(1);
   return c ?? null;
@@ -81,7 +84,7 @@ export async function registrarDerivacion(data: {
   fortalezas: string | null;
   derivadoPor: number;
 }): Promise<{ casoId: number; nuevo: boolean }> {
-  const abierto = await casoAbiertoDe(data.alumnoMoodleId);
+  const abierto = await casoAbiertoDe(data.alumnoMoodleId, data.cursoMoodleId);
   if (abierto) {
     await agregarIntervencion({
       casoId: abierto.id,
@@ -101,8 +104,8 @@ export async function registrarDerivacion(data: {
   return { casoId, nuevo: true };
 }
 
-export async function listarCasos(filtros: { estado?: string; nivel?: number; alumnoMoodleId?: number } = {}) {
-  const conds = [];
+export async function listarCasos(filtros: { estado?: string; nivel?: number; alumnoMoodleId?: number }, ambito: AmbitoCasos) {
+  const conds = [filtroCasos(ambito)];
   if (filtros.estado === 'abiertos') conds.push(ne(gabineteCasos.estado, 'cerrado'));
   else if (filtros.estado) conds.push(eq(gabineteCasos.estado, filtros.estado));
   if (filtros.nivel) conds.push(eq(gabineteCasos.nivel, filtros.nivel));
@@ -118,12 +121,12 @@ export async function listarCasos(filtros: { estado?: string; nivel?: number; al
     .orderBy(desc(gabineteCasos.nivel), gabineteCasos.proximaRevision, desc(gabineteCasos.createdAt));
 }
 
-export async function obtenerCaso(id: number) {
+export async function obtenerCaso(id: number, ambito: AmbitoCasos) {
   const [row] = await db
     .select({ caso: gabineteCasos, derivadoPorNombre: usuarios.nombre })
     .from(gabineteCasos)
     .innerJoin(usuarios, eq(gabineteCasos.derivadoPor, usuarios.id))
-    .where(eq(gabineteCasos.id, id))
+    .where(and(eq(gabineteCasos.id, id), filtroCasos(ambito)))
     .limit(1);
   if (!row) return null;
   const intervenciones = await db
@@ -170,32 +173,39 @@ export async function agregarIntervencion(data: {
 }
 
 /** Personas que pueden ser responsables de un caso (gabinete y admin). */
-export async function listarEquipoGabinete() {
+export async function listarEquipoGabinete(cursoId: number | null) {
   const rows = await db
     .selectDistinct({ id: usuarios.id, nombre: usuarios.nombre })
     .from(usuarios)
     .innerJoin(roles, eq(roles.usuarioId, usuarios.id))
     .where(and(inArray(roles.rol, ['gabinete', 'admin']), eq(usuarios.activo, true)))
     .orderBy(usuarios.nombre);
-  return rows;
+  const elegibles = [];
+  for (const persona of rows) {
+    const ids = await alcanceGabinete(persona.id);
+    if (ids === null || (cursoId !== null && ids.includes(cursoId))) elegibles.push(persona);
+  }
+  return elegibles;
 }
 
-export async function resumenTablero() {
+export async function resumenTablero(ambito: AmbitoCasos) {
+  const filtro = filtroCasos(ambito);
   const hoy = new Date().toISOString().slice(0, 10);
   const [porEstado, vencidas, nivel3] = await Promise.all([
     db
       .select({ estado: gabineteCasos.estado, n: sql<number>`count(*)` })
       .from(gabineteCasos)
+      .where(filtro)
       .groupBy(gabineteCasos.estado),
     db
       .select({ caso: gabineteCasos })
       .from(gabineteCasos)
-      .where(and(ne(gabineteCasos.estado, 'cerrado'), lt(gabineteCasos.proximaRevision, hoy)))
+      .where(and(filtro, ne(gabineteCasos.estado, 'cerrado'), lt(gabineteCasos.proximaRevision, hoy)))
       .orderBy(gabineteCasos.proximaRevision),
     db
       .select({ n: sql<number>`count(*)` })
       .from(gabineteCasos)
-      .where(and(ne(gabineteCasos.estado, 'cerrado'), eq(gabineteCasos.nivel, 3)))
+      .where(and(filtro, ne(gabineteCasos.estado, 'cerrado'), eq(gabineteCasos.nivel, 3)))
   ]);
   const conteo: Record<string, number> = {};
   for (const r of porEstado) conteo[r.estado] = Number(r.n);
@@ -208,13 +218,14 @@ export async function resumenTablero() {
 }
 
 /** Casos abiertos por alumno (para marcar en el tablero de alerta). */
-export async function casosAbiertosPorAlumno(alumnoIds: number[]): Promise<Map<number, number>> {
+export async function casosAbiertosPorAlumno(alumnoIds: number[], cursoId: number): Promise<Map<number, number>> {
   const res = new Map<number, number>();
   if (alumnoIds.length === 0) return res;
   const rows = await db
     .select({ id: gabineteCasos.id, alumno: gabineteCasos.alumnoMoodleId })
     .from(gabineteCasos)
-    .where(and(inArray(gabineteCasos.alumnoMoodleId, alumnoIds), ne(gabineteCasos.estado, 'cerrado')));
+    .where(and(eq(gabineteCasos.cursoMoodleId, cursoId), inArray(gabineteCasos.alumnoMoodleId, alumnoIds),
+      ne(gabineteCasos.estado, 'cerrado')));
   for (const r of rows) res.set(r.alumno, r.id);
   return res;
 }
@@ -272,11 +283,11 @@ export async function alertaDelCurso(
       .select({ alumno: faltasAlumnos.alumnoMoodleId, fecha: faltas.fecha, tipo: faltas.tipo })
       .from(faltasAlumnos)
       .innerJoin(faltas, eq(faltasAlumnos.faltaId, faltas.id))
-      .where(inArray(faltasAlumnos.alumnoMoodleId, ids)),
+      .where(and(inArray(faltasAlumnos.alumnoMoodleId, ids), eq(faltas.cursoMoodleId, cursoId))),
     db
       .select({ alumno: amonestaciones.alumnoMoodleId, fecha: amonestaciones.fecha, gravedad: amonestaciones.gravedad })
       .from(amonestaciones)
-      .where(inArray(amonestaciones.alumnoMoodleId, ids)),
+      .where(and(inArray(amonestaciones.alumnoMoodleId, ids), eq(amonestaciones.cursoMoodleId, cursoId))),
     db
       .select({
         alumno: observaciones.alumnoMoodleId,
@@ -286,7 +297,7 @@ export async function alertaDelCurso(
         tarea: observaciones.tareaCompleta
       })
       .from(observaciones)
-      .where(inArray(observaciones.alumnoMoodleId, ids)),
+      .where(and(inArray(observaciones.alumnoMoodleId, ids), eq(observaciones.cursoMoodleId, cursoId))),
     lecturaSocial(cursoId, roster),
     opciones.conNotas ? obtenerNotasMoodle(cursoId, ids) : Promise.resolve(null)
   ]);

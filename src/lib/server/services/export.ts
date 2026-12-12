@@ -3,6 +3,10 @@ import * as XLSX from 'xlsx';
 import type { Observacion } from '../db/schema.js';
 
 const ACTITUD_LABELS = ['', 'Muy bajo', 'Bajo', 'Regular', 'Bueno', 'Excelente'];
+const puntaje = (valor: number | null) => valor == null ? '—' : valor + '/5';
+const actitud = (valor: number | null) => valor == null
+  ? 'Sin observar' : puntaje(valor) + ' (' + (ACTITUD_LABELS[valor] ?? '') + ')';
+const tarea = (valor: boolean | null) => valor == null ? '—' : valor ? 'Sí' : 'No';
 
 export function generarPDF(observaciones: Observacion[], titulo: string): Promise<Buffer> {
   return new Promise<Buffer>((resolve, reject) => {
@@ -39,9 +43,9 @@ export function generarPDF(observaciones: Observacion[], titulo: string): Promis
       doc.text(obs.fecha, colX[0], y, { width: 95 });
       doc.text(obs.alumnoNombre, colX[1], y, { width: 165 });
       doc.text(obs.cursoNombre, colX[2], y, { width: 65 });
-      doc.text(`${obs.actitud}/5`, colX[3], y, { width: 45 });
-      doc.text(obs.tareaCompleta ? 'Si' : 'No', colX[4], y, { width: 55 });
-      doc.text(`${obs.participacion}/5`, colX[5], y, { width: 45 });
+      doc.text(puntaje(obs.actitud), colX[3], y, { width: 45 });
+      doc.text(tarea(obs.tareaCompleta), colX[4], y, { width: 55 });
+      doc.text(puntaje(obs.participacion), colX[5], y, { width: 45 });
 
       y += 14;
 
@@ -67,9 +71,9 @@ export function generarXLS(observaciones: Observacion[]): Buffer {
     Fecha: obs.fecha,
     Alumno: obs.alumnoNombre,
     Curso: obs.cursoNombre,
-    Actitud: `${obs.actitud}/5 (${ACTITUD_LABELS[obs.actitud] ?? ''})`,
-    'Tarea completa': obs.tareaCompleta ? 'Si' : 'No',
-    Participacion: `${obs.participacion}/5`,
+    Actitud: actitud(obs.actitud),
+    'Tarea completa': tarea(obs.tareaCompleta),
+    Participacion: puntaje(obs.participacion),
     Observacion: obs.observacionTexto ?? ''
   }));
 
@@ -97,9 +101,9 @@ export function generarInformeAlumno(observaciones: Observacion[], docenteNombre
   for (const obs of observaciones) {
     lines.push('');
     lines.push(`Fecha: ${obs.fecha} — ${obs.cursoNombre}`);
-    lines.push(`Actitud: ${obs.actitud}/5 (${ACTITUD_LABELS[obs.actitud] ?? ''})`);
-    lines.push(`Participacion: ${obs.participacion}/5`);
-    lines.push(`Tarea: ${obs.tareaCompleta ? 'Completa' : 'Incompleta'}`);
+    lines.push(`Actitud: ${actitud(obs.actitud)}`);
+    lines.push(`Participación: ${puntaje(obs.participacion)}`);
+    lines.push(`Tarea completa: ${tarea(obs.tareaCompleta)}`);
     if (obs.observacionTexto) {
       lines.push(`Observacion: "${obs.observacionTexto}"`);
     }

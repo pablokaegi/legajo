@@ -11,8 +11,9 @@
   };
 
   const accesos = [
-    { href: '/admin/status',     icon: '🔌', titulo: 'Conexión a Moodle', desc: 'Estado del web service y funciones habilitadas.' },
-    { href: '/admin/logs',       icon: '📜', titulo: 'Logs del sistema',   desc: 'Sincronización con Moodle y auditoría de acciones.' },
+    { href: '/admin/usuarios',   icon: '🔑', titulo: 'Usuarios y permisos', desc: 'Crear cuentas y asignar cursos a docentes, preceptores y gabinete.' },
+    { href: '/admin/status',     icon: '🔌', titulo: 'Conexión a Moodle', desc: 'Comprobar el acceso a matrícula, calificaciones y servicios del campus.' },
+    { href: '/admin/actividad',  icon: '📜', titulo: 'Actividad reciente', desc: 'Consultar las acciones registradas, sus responsables y fechas.' },
     { href: '/admin/conectados', icon: '👥', titulo: 'Últimos conectados', desc: 'Sesiones recientes de los usuarios.' }
   ];
 </script>
@@ -38,7 +39,8 @@
 
   <!-- Distribución de roles -->
   <div class="card space-y-2">
-    <p class="text-sm font-semibold text-gray-800">Roles asignados</p>
+    <p class="text-sm font-semibold text-gray-800">Cuentas por rol</p>
+    <p class="text-xs text-gray-600">Los totales incluyen cada cuenta una sola vez por rol, aunque tenga varios cursos.</p>
     {#if Object.keys(data.porRol).length === 0}
       <p class="text-sm text-gray-500">No hay roles asignados todavía.</p>
     {:else}

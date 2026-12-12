@@ -1,3 +1,5 @@
+import { exigirGestion, verificarVinculados } from '$lib/server/services/gestionEscolar.js';
+import { obtenerFaltaConAlumnos } from '$lib/server/services/faltas.js';
 import { error, redirect, fail } from '@sveltejs/kit';
 import { listarCursosPreceptoria, listarAlumnosDeCurso } from '$lib/server/services/cursos.js';
 import { crearReincorporacion, NuevaReincorporacionSchema } from '$lib/server/services/reincorporaciones.js';
@@ -7,6 +9,7 @@ import type { PageServerLoad, Actions } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   if (!locals.usuario) throw redirect(303, '/auth');
+  await exigirGestion(locals.usuario.usuarioId);
   if (await alcancePreceptoria(locals.usuario.usuarioId) !== null) error(403, 'Este registro requiere acceso institucional.');
 
   const cursos = await listarCursosPreceptoria().catch(() => []);
@@ -99,6 +102,14 @@ export const actions: Actions = {
       return fail(400, { error: Object.values(errors).flat()[0] ?? 'Datos inválidos' });
     }
 
+    alumnos = await verificarVinculados(locals.usuario.usuarioId, alumnos.map(a => a.alumnoMoodleId),
+      form.get('cursoMoodleId') ? Number(form.get('cursoMoodleId')) : undefined);
+    if (base.linkedFaltaId) {
+      const falta = await obtenerFaltaConAlumnos(base.linkedFaltaId);
+      if (!falta || alumnos.some(a => !falta.alumnos.some(f => f.alumnoMoodleId === a.alumnoMoodleId))) {
+        return fail(400, { error: 'La falta no corresponde a los estudiantes seleccionados.' });
+      }
+    }
     try {
       for (const alumno of alumnos) {
         const id = await crearReincorporacion(locals.usuario.usuarioId, {
@@ -115,8 +126,8 @@ export const actions: Actions = {
           ip:           ipDe(request)
         });
       }
-    } catch (err) {
-      return fail(500, { error: err instanceof Error ? err.message : 'Error al guardar' });
+    } catch {
+      return fail(500, { error: 'No se pudo guardar. Revisá el listado antes de reintentar.' });
     }
 
     throw redirect(303, `/preceptor/reincorporaciones?guardado=${alumnos.length}`);

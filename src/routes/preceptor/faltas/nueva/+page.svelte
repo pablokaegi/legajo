@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hoyCordoba } from '../../fecha.js';
   import { enhance } from '$app/forms';
   import type { MoodleUser } from '$lib/server/moodle/types';
 
@@ -32,7 +33,7 @@
   let cargando = $state(false);
   let busqueda = $state('');
   let guardando = $state(false);
-  let fecha = $state(new Date().toISOString().split('T')[0]);
+  let fecha = $state(hoyCordoba());
   let tipo = $state('ausente');
   let descripcion = $state('');
   let visibilidad = $state('publica');
@@ -188,7 +189,7 @@
 
       <div>
         <label class="form-label">Fecha</label>
-        <input type="date" name="fecha" bind:value={fecha} max={new Date().toISOString().split('T')[0]} class="form-input" required />
+        <input type="date" name="fecha" bind:value={fecha} max={hoyCordoba()} class="form-input" required />
       </div>
 
       <div>

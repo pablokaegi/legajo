@@ -1,9 +1,10 @@
 // Estadísticas agregadas del gabinete para un período (sin datos personales:
 // sirven para el tablero y para el informe institucional a dirección).
 
-import { and, gte, inArray, lt, lte, ne } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { gabineteCasos, gabineteIntervenciones } from '../db/schema.js';
+import { filtroCasos, type AmbitoCasos } from '../gabinete/acceso.js';
 import { CATEGORIAS, CATEGORIA_POR_ID, parseCategorias } from '../../gabinete/categorias.js';
 import { ESTADOS_CASO, TIPOS_INTERVENCION } from '../gabinete/guia.js';
 
@@ -80,19 +81,21 @@ function mediana(xs: number[]): number | null {
   return s.length % 2 ? s[mid] : Math.round(((s[mid - 1] + s[mid]) / 2) * 10) / 10;
 }
 
-export async function estadisticasGabinete(periodo: { desde: string; hasta: string }): Promise<EstadisticasGabinete> {
+export async function estadisticasGabinete(periodo: { desde: string; hasta: string }, ambito: AmbitoCasos): Promise<EstadisticasGabinete> {
+  const filtro = filtroCasos(ambito);
   const { desde, hasta } = periodo;
   const ini = new Date(`${desde}T00:00:00`);
   const fin = new Date(`${hasta}T00:00:00`);
   fin.setDate(fin.getDate() + 1); // hasta inclusive
 
   const [casos, cerrados, activos, intervenciones] = await Promise.all([
-    db.select().from(gabineteCasos).where(and(gte(gabineteCasos.createdAt, ini), lt(gabineteCasos.createdAt, fin))),
+    db.select().from(gabineteCasos).where(and(filtro, gte(gabineteCasos.createdAt, ini), lt(gabineteCasos.createdAt, fin))),
     db.select({ id: gabineteCasos.id }).from(gabineteCasos)
-      .where(and(gte(gabineteCasos.cerradoAt, ini), lt(gabineteCasos.cerradoAt, fin))),
-    db.select({ id: gabineteCasos.id }).from(gabineteCasos).where(ne(gabineteCasos.estado, 'cerrado')),
-    db.select().from(gabineteIntervenciones)
-      .where(and(gte(gabineteIntervenciones.fecha, desde), lte(gabineteIntervenciones.fecha, hasta)))
+      .where(and(filtro, gte(gabineteCasos.cerradoAt, ini), lt(gabineteCasos.cerradoAt, fin))),
+    db.select({ id: gabineteCasos.id }).from(gabineteCasos).where(and(filtro, ne(gabineteCasos.estado, 'cerrado'))),
+    db.select({ tipo: gabineteIntervenciones.tipo, fecha: gabineteIntervenciones.fecha }).from(gabineteIntervenciones)
+      .innerJoin(gabineteCasos, eq(gabineteIntervenciones.casoId, gabineteCasos.id))
+      .where(and(filtro, gte(gabineteIntervenciones.fecha, desde), lte(gabineteIntervenciones.fecha, hasta)))
   ]);
 
   // Categorías (un caso puede tener varias).

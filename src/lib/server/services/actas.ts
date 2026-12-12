@@ -8,7 +8,7 @@ import { esDirectivoOAdmin } from './authz.js';
 const TareaSchema = z.object({
   descripcion: z.string().min(1).max(2000),
   responsableId: z.number().int().positive().optional(),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
+  dueDate: z.preprocess(v => v === '' ? undefined : v, z.string().date('Fecha inválida').optional())
 });
 
 const AsistenteSchema = z.object({
@@ -22,7 +22,7 @@ const AlumnoActaSchema = z.object({
 });
 
 export const NuevaActaSchema = z.object({
-  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida'),
+  fecha: z.string().date('Fecha inválida'),
   titulo: z.string().min(1, 'El título es requerido').max(300),
   resumen: z.string().min(1, 'El resumen es requerido').max(10000),
   acuerdos: z.string().max(10000).optional(),

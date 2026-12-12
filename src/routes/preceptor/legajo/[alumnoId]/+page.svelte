@@ -1,7 +1,8 @@
 <script lang="ts">
   let { data } = $props();
-  const { legajo } = data;
-  const agrupamientos = data.agrupamientos;
+  const legajo = $derived(data.legajo);
+  const agrupamientos = $derived(data.agrupamientos);
+  const parametroCurso = $derived(data.curso ? '&cursoId=' + data.curso : '');
 
   const GRAVEDAD_COLOR: Record<string, string> = {
     leve:    'bg-yellow-100 text-yellow-700',
@@ -22,13 +23,13 @@
   // Sección activa (tab)
   let seccion = $state<'observaciones' | 'faltas' | 'amonestaciones' | 'actas' | 'agrupamientos'>('observaciones');
 
-  const tabs = [
+  const tabs = $derived([
     { id: 'observaciones', label: 'Observaciones', emoji: '📝', count: legajo.observaciones.length },
     { id: 'faltas',        label: 'Faltas',         emoji: '📅', count: legajo.faltas.length },
     { id: 'amonestaciones',label: 'Amonestaciones', emoji: '⚠️', count: legajo.amonestaciones.length },
     { id: 'actas',         label: 'Actas',          emoji: '📄', count: legajo.actas.length },
     { id: 'agrupamientos', label: 'Agrupamientos',  emoji: '🧩', count: agrupamientos.length }
-  ] as const;
+  ] as const);
 
   const MODO_LABEL: Record<string, string> = {
     afinidad: 'Afinidad', heterogeneo: 'Heterogéneo', rendimiento: 'Rendimiento',
@@ -41,7 +42,7 @@
 <div class="space-y-4">
   <!-- Encabezado -->
   <div>
-    <a href="javascript:history.back()" class="text-indigo-600 text-sm hover:underline">← Volver</a>
+    <a href={data.curso ? "/preceptor?curso=" + data.curso : "/preceptor"} class="text-indigo-600 text-sm hover:underline">← Volver</a>
     <div class="mt-2 flex items-center gap-3">
       <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
         <span class="text-indigo-700 font-bold text-lg">
@@ -103,7 +104,7 @@
         <p class="text-2xl mb-2">📝</p>
         <p class="text-gray-500 text-sm">Sin observaciones registradas.</p>
         <a
-          href="/observaciones/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}"
+          href="/observaciones/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}{parametroCurso}"
           class="mt-2 inline-block text-sm text-indigo-600 hover:underline"
         >Registrar observación</a>
       </div>
@@ -140,7 +141,7 @@
         <p class="text-2xl mb-2">📅</p>
         <p class="text-gray-500 text-sm">Sin faltas registradas.</p>
         <a
-          href="/preceptor/faltas/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}"
+          href="/preceptor/faltas/nueva?alumnos={legajo.alumnoMoodleId}{parametroCurso}"
           class="mt-2 inline-block text-sm text-indigo-600 hover:underline"
         >Registrar falta</a>
       </div>
@@ -171,7 +172,7 @@
         <p class="text-2xl mb-2">⚠️</p>
         <p class="text-gray-500 text-sm">Sin amonestaciones registradas.</p>
         <a
-          href="/preceptor/amonestaciones/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}"
+          href="/preceptor/amonestaciones/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}{parametroCurso}"
           class="mt-2 inline-block text-sm text-indigo-600 hover:underline"
         >Registrar amonestación</a>
       </div>
@@ -294,15 +295,15 @@
     <p class="text-xs text-gray-400 mb-2">Acciones rápidas</p>
     <div class="flex flex-wrap gap-2">
       <a
-        href="/observaciones/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}"
+        href="/observaciones/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}{parametroCurso}"
         class="text-xs px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
       >✏️ Observación</a>
       <a
-        href="/preceptor/faltas/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}"
+        href="/preceptor/faltas/nueva?alumnos={legajo.alumnoMoodleId}{parametroCurso}"
         class="text-xs px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition-colors"
       >📅 Falta</a>
       <a
-        href="/preceptor/amonestaciones/nueva?alumnoMoodleId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}"
+        href="/preceptor/amonestaciones/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}{parametroCurso}"
         class="text-xs px-3 py-1.5 rounded-lg bg-orange-50 text-orange-700 hover:bg-orange-100 transition-colors"
       >⚠️ Amonestación</a>
       <a

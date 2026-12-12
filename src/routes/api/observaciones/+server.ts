@@ -4,7 +4,7 @@ import {
   obtenerHistorialFiltrado,
   ObservacionSchema
 } from '$lib/server/services/observaciones.js';
-import { alcanceCursos, esDirectivo, puedeVerCurso } from '$lib/server/services/authz.js';
+import { alcanceCursos, esDirectivoOAdmin, puedeVerCurso } from '$lib/server/services/authz.js';
 import { verificarAlumnosDelCurso } from '$lib/server/services/cursos.js';
 import type { RequestHandler } from './$types';
 
@@ -17,7 +17,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
   const curso = url.searchParams.get('curso')?.trim() || undefined;
 
   const [omitUsuarioFilter, cursosPermitidos] = await Promise.all([
-    esDirectivo(locals.usuario.usuarioId),
+    esDirectivoOAdmin(locals.usuario.usuarioId),
     alcanceCursos(locals.usuario.usuarioId)
   ]);
 

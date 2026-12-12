@@ -4,6 +4,7 @@
 
   const tabs = [
     { href: '/gabinete', label: 'Tablero', icon: '🧭', exact: true },
+    { href: '/gabinete/por-materia', label: 'Trayectorias', icon: '📈' },
     { href: '/gabinete/casos', label: 'Casos', icon: '📂' },
     { href: '/gabinete/estadisticas', label: 'Estadísticas', icon: '📊' },
     { href: '/gabinete/guia', label: 'Guía de apoyos', icon: '📚' }

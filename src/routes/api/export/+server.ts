@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { obtenerHistorialFiltrado } from '$lib/server/services/observaciones.js';
-import { alcanceCursos, esDirectivo } from '$lib/server/services/authz.js';
+import { alcanceCursos, esDirectivoOAdmin } from '$lib/server/services/authz.js';
 import {
   generarPDF,
   generarXLS,
@@ -24,7 +24,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
   }
 
   const [omitUsuarioFilter, cursosPermitidos] = await Promise.all([
-    esDirectivo(locals.usuario.usuarioId),
+    esDirectivoOAdmin(locals.usuario.usuarioId),
     alcanceCursos(locals.usuario.usuarioId)
   ]);
 

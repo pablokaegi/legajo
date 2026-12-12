@@ -1,3 +1,4 @@
+import { exigirGestion, verificarVinculados } from '$lib/server/services/gestionEscolar.js';
 import { redirect, fail } from '@sveltejs/kit';
 import { crearAmonestacion, NuevaAmonestacionSchema } from '$lib/server/services/amonestaciones.js';
 import { listarAlumnosDeCurso, listarCursosPreceptoria, verificarAlumnosDelCurso } from '$lib/server/services/cursos.js';
@@ -7,6 +8,7 @@ import type { PageServerLoad, Actions } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   if (!locals.usuario) throw redirect(303, '/auth');
+  await exigirGestion(locals.usuario.usuarioId);
   const permitidos = await alcancePreceptoria(locals.usuario.usuarioId);
   const cursos = (await listarCursosPreceptoria().catch(() => [])).filter((curso) => !permitidos || permitidos.includes(curso.id));
 
@@ -61,6 +63,10 @@ export const actions: Actions = {
       if (!padron) return fail(400, { error: 'El alumno no pertenece al curso.' });
       parsed.data.cursoNombre = padron.cursoNombre;
       parsed.data.alumnoNombre = padron.alumnos[0].alumnoNombre;
+    } else {
+      const [verificado] = await verificarVinculados(locals.usuario.usuarioId, [alumnoMoodleId]);
+      parsed.data.alumnoNombre = verificado.alumnoNombre;
+      parsed.data.cursoNombre = undefined;
     }
 
     try {
@@ -72,8 +78,8 @@ export const actions: Actions = {
         idDestino: id,
         ip: ipDe(request)
       });
-    } catch (err) {
-      return fail(500, { error: err instanceof Error ? err.message : 'Error al guardar' });
+    } catch {
+      return fail(500, { error: 'No se pudo guardar. Revisá el listado antes de reintentar.' });
     }
 
     throw redirect(303, '/preceptor/amonestaciones');

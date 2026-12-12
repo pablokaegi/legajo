@@ -8,6 +8,36 @@
     gabinete: 'Gabinete psicopedagógico', padre: 'Familia'
   };
 
+  function confirmarRoles(fd: FormData, nombre: string, actuales: string[]) {
+    const roles = fd.getAll('rol').map(String);
+    const nuevos = roles.filter(rol => !actuales.includes(rol));
+    const lineas = roles.map(rol => ROL_LABEL[rol]).join(', ') || 'Sin roles de personal';
+    const institucionales = nuevos.filter(r => r !== 'docente').map(r => ROL_LABEL[r]).join(', ');
+    const aviso = institucionales ? '\nSe concede acceso institucional a ' + institucionales + '.' : '';
+    if (!confirm('¿Confirmás estos permisos para ' + nombre + '?\n' + lineas + aviso)) return false;
+    for (const rol of nuevos) fd.append('altaConfirmada', rol);
+    fd.set('confirmar', 'roles');
+    return true;
+  }
+
+  function confirmarCursos(fd: FormData, nombre: string, rol: string) {
+    const institucional = fd.get('institucional') === '1';
+    const cursos = fd.getAll('curso').map(Number);
+    if (institucional && cursos.length) {
+      alert('Elegí acceso institucional o cursos específicos. Desmarcá la opción que no corresponda.');
+      return false;
+    }
+    if (!institucional && rol !== 'docente' && !cursos.length) {
+      alert('Elegí al menos un curso. Para revocar el rol, quitá la selección en Roles.');
+      return false;
+    }
+    const seleccion = data.cursos?.filter(c => cursos.includes(c.id)).map(c => c.nombre).join(', ');
+    const alcance = institucional ? 'TODOS los cursos actuales y futuros de la institución' : seleccion || 'Ningún curso';
+    if (!confirm('¿Confirmás el nuevo alcance de ' + ROL_LABEL[rol] + ' para ' + nombre + '?\n' + alcance)) return false;
+    fd.set('confirmar', institucional ? 'institucional' : 'cursos');
+    return true;
+  }
+
   const PATRON_PIN = '\\d{6,8}';
   let abierto = $state<number | null>(null);
   let mostrarAlta = $state(false);
@@ -31,15 +61,18 @@
   {/if}
 
   <div class="flex items-center gap-2">
-    <input type="search" bind:value={filtro} placeholder="Buscar por nombre o email…" class="form-input text-sm flex-1" />
-    <button onclick={() => (mostrarAlta = !mostrarAlta)} class="btn-primary text-sm">+ Nueva cuenta</button>
+    <input type="search" aria-label="Buscar por nombre o email" bind:value={filtro} placeholder="Buscar por nombre o email…" class="form-input min-w-0 text-sm flex-1" />
+    <button onclick={() => (mostrarAlta = !mostrarAlta)} class="btn-primary w-auto text-sm" aria-expanded={mostrarAlta}>{mostrarAlta ? 'Cancelar alta' : '+ Nueva cuenta'}</button>
   </div>
 
   {#if mostrarAlta}
     <form method="POST" action="?/crear" class="card space-y-3"
-      use:enhance={() => async ({ update, result }) => {
-        await update();
-        if (result.type === 'success') mostrarAlta = false;
+      use:enhance={({ formData, cancel }) => {
+        if (!confirmarRoles(formData, String(formData.get('nombre')), [])) return cancel();
+        return async ({ update, result }) => {
+          await update();
+          if (result.type === 'success') mostrarAlta = false;
+        };
       }}>
       <p class="text-sm font-semibold text-gray-800">Nueva cuenta</p>
       <div class="grid sm:grid-cols-2 gap-3">
@@ -49,7 +82,7 @@
         </div>
         <div>
           <label class="form-label" for="email">Email</label>
-          <input id="email" name="email" type="email" class="form-input" required />
+          <input id="email" name="email" type="email" maxlength="200" class="form-input" required />
         </div>
         <div>
           <label class="form-label" for="pin">PIN inicial (6 a 8 dígitos)</label>
@@ -68,7 +101,8 @@
         </div>
       </fieldset>
       <p class="text-xs text-gray-500">
-        Pasale el PIN a la persona por un canal privado. Puede pedir que se lo cambies cuando quiera.
+        Las altas de gabinete y preceptoría tienen alcance institucional hasta seleccionar sus cursos.
+        Para limitar el acceso, asigná los cursos antes de compartir el PIN por un canal privado.
       </p>
       <button type="submit" class="btn-primary text-sm w-full">Crear cuenta</button>
     </form>
@@ -91,13 +125,16 @@
               {/each}
             </div>
           </div>
-          <button onclick={() => (abierto = abierto === u.id ? null : u.id)} class="text-xs text-indigo-600 hover:underline flex-shrink-0">
+          <button onclick={() => (abierto = abierto === u.id ? null : u.id)} aria-expanded={abierto === u.id} aria-label={(abierto === u.id ? 'Cerrar ' : 'Editar ') + u.nombre} class="min-h-11 text-sm text-indigo-600 hover:underline flex-shrink-0">
             {abierto === u.id ? 'Cerrar' : 'Editar'}
           </button>
         </div>
 
         {#if abierto === u.id}
-          <form method="POST" action="?/roles" use:enhance class="border-t border-gray-100 pt-2 space-y-2">
+          <form method="POST" action="?/roles" use:enhance={({ formData, cancel }) => {
+            if (!confirmarRoles(formData, u.nombre, u.roles)) return cancel();
+            return async ({ update }) => update({ reset: false });
+          }} class="border-t border-gray-100 pt-2 space-y-2">
             <input type="hidden" name="usuarioId" value={u.id} />
             <div class="flex flex-wrap gap-3">
               {#each data.rolesDisponibles as r}
@@ -109,22 +146,27 @@
             <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white">Guardar roles</button>
           </form>
 
-          {#each (['docente', 'preceptor'] as const) as rol}
+          {#each (['docente', 'preceptor', 'gabinete'] as const) as rol}
             {#if u.roles.includes(rol)}
-              {@const asignados = rol === 'docente' ? u.cursosDocente : u.cursosPreceptor}
-              <form method="POST" action="?/cursos" use:enhance class="border-t border-gray-100 pt-2 space-y-2">
+              {@const asignados = rol === 'docente' ? u.cursosDocente : rol === 'preceptor' ? u.cursosPreceptor : u.cursosGabinete}
+              <form method="POST" action="?/cursos" use:enhance={({ formData, cancel }) => {
+                if (!confirmarCursos(formData, u.nombre, rol)) return cancel();
+                return async ({ update }) => update({ reset: false });
+              }} class="border-t border-gray-100 pt-2 space-y-2">
                 <input type="hidden" name="usuarioId" value={u.id} />
                 <input type="hidden" name="rol" value={rol} />
                 <p class="text-sm font-medium text-gray-800">Cursos de {ROL_LABEL[rol]}</p>
                 {#if data.cursos === null}
                   <p class="text-xs text-gray-600">Moodle no está disponible para consultar los cursos.</p>
                 {:else}
-                  {#if rol === 'preceptor'}
+                  {#if rol !== 'docente'}
                     <label class="flex items-center gap-2 text-sm">
-                      <input type="checkbox" name="institucional" value="1" checked={u.preceptorInstitucional} />
-                      Acceso institucional para preceptoría
+                      <input type="checkbox" name="institucional" value="1" checked={rol === 'gabinete' ? u.gabineteInstitucional : u.preceptorInstitucional} />
+                      Acceso institucional para {ROL_LABEL[rol]}
                     </label>
-                    <p class="text-xs text-gray-600">Desmarcá el acceso institucional para limitarlo a los cursos seleccionados.</p>
+                    <p class="text-xs text-gray-600">Desmarcá el acceso institucional y seleccioná los cursos autorizados.
+                      {#if rol === 'gabinete'}Este alcance controla las evidencias pedagógicas por curso.{/if}
+                    </p>
                   {:else}
                     <p class="text-xs text-gray-600">Sin cursos seleccionados, este rol no da acceso a ningún curso.</p>
                   {/if}

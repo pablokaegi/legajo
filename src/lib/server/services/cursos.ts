@@ -1,8 +1,8 @@
 import { moodle } from '../moodle/client.js';
 import type { MoodleCourse, MoodleCategory, MoodleUser } from '../moodle/types.js';
 
-export async function listarCursos(): Promise<MoodleCourse[]> {
-  const cursos = await moodle.getCourses();
+export async function listarCursos(actualizar = false): Promise<MoodleCourse[]> {
+  const cursos = await moodle.getCourses(actualizar);
   // Filtrar el curso "site" (id=1) que Moodle incluye por defecto
   return cursos.filter(c => c.id !== 1 && c.visible !== 0);
 }

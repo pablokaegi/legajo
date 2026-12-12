@@ -420,6 +420,7 @@
                       return async ({ update }) => { await update(); guardandoAlumnos = false; mostrarAgregar = false; cursoElegido = null; alumnosCurso = []; seleccionados = new Set(); };
                     }}>
                     <input type="hidden" name="alumnos" value={JSON.stringify(alumnosPayload)} />
+                    <input type="hidden" name="cursoMoodleId" value={cursoElegido?.id} />
                     <button type="submit" class="btn-primary w-full" disabled={guardandoAlumnos}>
                       {guardandoAlumnos
                         ? 'Generando links...'

@@ -10,5 +10,5 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
     error(403, 'Esta sección es solo para preceptores y directivos');
   }
 
-  return { usuario: locals.usuario, puedeReincorporar: (await alcancePreceptoria(locals.usuario.usuarioId)) === null };
+  return { puedeReincorporar: (await alcancePreceptoria(locals.usuario.usuarioId)) === null };
 };

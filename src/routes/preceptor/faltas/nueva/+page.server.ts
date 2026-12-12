@@ -1,3 +1,4 @@
+import { exigirGestion } from '$lib/server/services/gestionEscolar.js';
 import { redirect, fail } from '@sveltejs/kit';
 import { listarCursosPreceptoria, listarAlumnosDeCurso, verificarAlumnosDelCurso } from '$lib/server/services/cursos.js';
 import { alcancePreceptoria, puedeGestionarPreceptoriaCurso } from '$lib/server/services/authz.js';
@@ -7,6 +8,7 @@ import type { PageServerLoad, Actions } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   if (!locals.usuario) throw redirect(303, '/auth');
+  await exigirGestion(locals.usuario.usuarioId);
   const permitidos = await alcancePreceptoria(locals.usuario.usuarioId);
   const cursos = (await listarCursosPreceptoria().catch(() => [])).filter((curso) => !permitidos || permitidos.includes(curso.id));
 
@@ -100,8 +102,8 @@ export const actions: Actions = {
         idDestino: id,
         ip: ipDe(request)
       });
-    } catch (err) {
-      return fail(500, { error: err instanceof Error ? err.message : 'Error al guardar' });
+    } catch {
+      return fail(500, { error: 'No se pudo guardar. Revisá el listado antes de reintentar.' });
     }
 
     throw redirect(303, '/preceptor/faltas');

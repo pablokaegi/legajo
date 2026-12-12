@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hoyCordoba } from '../../fecha.js';
   import { enhance } from '$app/forms';
   import type { MoodleUser } from '$lib/server/moodle/types';
 
@@ -43,7 +44,7 @@
   let guardando = $state(false);
 
   // Campos del formulario
-  let fechaReincorporacion = $state(new Date().toISOString().split('T')[0]);
+  let fechaReincorporacion = $state(hoyCordoba());
   let observaciones        = $state('');
   let documentoUrl         = $state('');
   let linkedFaltaId        = $state('');
@@ -205,6 +206,7 @@
       class="space-y-4"
     >
       <input type="hidden" name="alumnos" value={JSON.stringify(alumnosPayload)} />
+      <input type="hidden" name="cursoMoodleId" value={cursoSeleccionado?.id ?? ''} />
 
       <div>
         <label class="form-label">Fecha de reincorporación *</label>
@@ -212,7 +214,7 @@
           type="date"
           name="fechaReincorporacion"
           bind:value={fechaReincorporacion}
-          max={new Date().toISOString().split('T')[0]}
+          max={hoyCordoba()}
           required
           class="form-input"
         />

@@ -230,6 +230,8 @@
                 {/each}
               </details>
             {/if}
+            <a href={'/gabinete/por-materia?alumno=' + e.id}
+              aria-label={'Ver trayectoria de ' + e.nombre}>Trayectoria</a>
             <a href={'/laboratorio/apoyos/fichas?alumnoId=' + e.id}
               aria-label={'Abrir ficha de apoyos de ' + e.nombre}>Ficha de apoyos
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>

@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { exigirGestion, verificarVinculados } from '$lib/server/services/gestionEscolar.js';
 import { redirect, error, fail } from '@sveltejs/kit';
 import {
   obtenerSalida,
@@ -10,6 +12,7 @@ import type { PageServerLoad, Actions } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
   if (!locals.usuario) throw redirect(303, '/auth');
+  await exigirGestion(locals.usuario.usuarioId);
   const id = parseInt(params.id, 10);
   if (isNaN(id)) error(400, 'ID inválido');
   const salida = await obtenerSalida(id);
@@ -27,6 +30,8 @@ export const actions: Actions = {
     const fd = await request.formData();
     const titulo            = (fd.get('titulo') as string)?.trim();
     const fecha             = (fd.get('fecha') as string)?.trim();
+    if (!z.string().date().safeParse(fecha).success) return fail(400, { error: 'Fecha inválida.' });
+    if (fd.has('estado') && !['borrador', 'aprobado', 'realizado', 'cancelado'].includes(String(fd.get('estado')))) return fail(400, { error: 'Estado inválido.' });
     const destino           = (fd.get('destino') as string)?.trim();
     const responsableNombre = (fd.get('responsableNombre') as string)?.trim();
     const cursoNombre       = (fd.get('cursoNombre') as string)?.trim();
@@ -68,7 +73,9 @@ export const actions: Actions = {
 
     if (alumnos.length === 0) return fail(400, { errorAlumnos: 'Seleccioná al menos un alumno' });
 
-    await crearAutorizacionesDeSalida(id, alumnos);
+    const verificados = await verificarVinculados(locals.usuario.usuarioId, alumnos.map(a => a.alumnoMoodleId), Number(fd.get('cursoMoodleId')));
+    if (!Number.isSafeInteger(id) || id < 1 || !(await obtenerSalida(id))) error(404, 'Salida no encontrada');
+    await crearAutorizacionesDeSalida(id, verificados);
     throw redirect(303, `/institucional/salidas/${id}`);
   }
 };

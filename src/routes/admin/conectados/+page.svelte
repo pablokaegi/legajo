@@ -3,19 +3,9 @@
 
   function fechaHora(d: string | Date): string {
     return new Date(d).toLocaleString('es-AR', {
-      day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit'
+      day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit',
+      timeZone: 'America/Argentina/Cordoba', hour12: false
     });
-  }
-
-  // Identifica el navegador/dispositivo de forma simple a partir del user agent
-  function dispositivo(ua: string | null): string {
-    if (!ua) return 'Desconocido';
-    if (/Android/i.test(ua)) return 'Android';
-    if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS';
-    if (/Windows/i.test(ua)) return 'Windows';
-    if (/Macintosh|Mac OS/i.test(ua)) return 'Mac';
-    if (/Linux/i.test(ua)) return 'Linux';
-    return 'Otro';
   }
 
   function iniciales(n: string): string {
@@ -27,8 +17,7 @@
 
 <div class="space-y-3">
   <p class="text-xs text-gray-500">
-    Últimas {data.conexiones.length} sesiones iniciadas. Una sesión "activa" sigue
-    vigente; "cerrada" venció o se cerró sesión.
+    Últimas {data.conexiones.length} sesiones, en horario de Córdoba. Una sesión activa sigue vigente aunque la persona haya cerrado el navegador.
   </p>
 
   {#if data.conexiones.length === 0}
@@ -46,7 +35,7 @@
             <p class="text-sm font-medium text-gray-900 truncate">{c.nombre}</p>
             <p class="text-xs text-gray-500 truncate">{c.email}</p>
             <p class="text-xs text-gray-400">
-              🕒 {fechaHora(c.createdAt)} · 💻 {dispositivo(c.userAgent)}{c.ip ? ` · ${c.ip}` : ''}
+              🕒 {fechaHora(c.createdAt)} · 💻 {c.dispositivo}
             </p>
           </div>
           <span

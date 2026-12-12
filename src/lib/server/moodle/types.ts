@@ -63,6 +63,12 @@ export interface MoodleGradeItem {
   itemmodule: string | null;    // 'assign' | 'quiz' | 'forum' | etc.
   iteminstance?: number | null;
   itemnumber?: number | null;
+  idnumber?: string | null;
+  scaleid?: number | null;
+  gradedategraded?: number | null;
+  gradeishidden?: boolean | null;
+  gradehiddenbydate?: boolean | null;
+  gradeneedsupdate?: boolean | null;
   grademin: number;
   grademax: number;
   graderaw: number | null;      // null = sin nota

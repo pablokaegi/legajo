@@ -56,7 +56,8 @@ export async function obtenerNotasMoodle(
   for (const id of alumnoIds) {
     try {
       const g = await moodle.getGradeItems(cursoId, id);
-      const total = g.gradeitems.find((it) => it.itemtype === 'course');
+      const total = g.gradeitems.find((it) => it.itemtype === 'course' &&
+        !it.gradeishidden && !it.gradehiddenbydate && !it.gradeneedsupdate);
       result.set(id, total?.gradepercent ?? null);
     } catch {
       result.set(id, null);

@@ -49,11 +49,21 @@ export async function puedeVerEvidenciasDeGabinete(usuarioId: number, cursoId: n
 }
 
 function gabineteParaCurso(rs: RolConAlcance[], cursoId: number): boolean {
-  if (rs.some((r) => r.rol === 'admin')) return true;
+  const alcance = cursosGabinete(rs);
+  return alcance === null || alcance.includes(cursoId);
+}
+
+function cursosGabinete(rs: RolConAlcance[]): number[] | null {
+  if (rs.some((r) => r.rol === 'admin')) return null;
   const gabinete = rs.filter((r) => r.rol === 'gabinete');
-  if (!gabinete.length) return false;
+  if (!gabinete.length) return [];
   // Una asignación explícita limita el rol aunque también se conserve su fila base.
-  return gabinete.every((r) => r.scope === null) || gabinete.some((r) => r.scope === alcanceCurso(cursoId));
+  if (gabinete.every(r => r.scope === null)) return null;
+  return [...new Set(gabinete.map(r => idCursoDeAlcance(r.scope)).filter((id): id is number => id !== null))];
+}
+
+export async function alcanceGabinete(usuarioId: number): Promise<number[] | null> {
+  return cursosGabinete(await rolesDe(usuarioId));
 }
 
 export async function puedeGestionarFichaApoyo(usuarioId: number, cursoId: number): Promise<boolean> {
@@ -133,10 +143,12 @@ function preceptorInstitucional(rs: RolConAlcance[]): boolean {
 }
 
 function cursosDeRoles(rs: RolConAlcance[]): number[] | null {
-  if (rs.some((r) => r.rol === 'admin' || r.rol === 'directivo' || r.rol === 'gabinete')) return null;
+  if (rs.some((r) => r.rol === 'admin' || r.rol === 'directivo')) return null;
+  const gabinete = cursosGabinete(rs);
+  if (gabinete === null) return null;
   // Preceptoría preexistente sin asignaciones sigue trabajando a nivel institucional.
   if (preceptorInstitucional(rs)) return null;
-  const ids = new Set<number>();
+  const ids = new Set<number>(gabinete);
   for (const r of rs) {
     if (r.rol !== 'docente' && r.rol !== 'preceptor') continue;
     const id = idCursoDeAlcance(r.scope);

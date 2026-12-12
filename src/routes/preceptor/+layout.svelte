@@ -18,7 +18,7 @@
 
 <div class="space-y-4">
   <!-- Barra de pestañas del preceptor -->
-  <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
+  <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto print:hidden">
     <nav class="flex min-w-max">
       {#each tabs.filter((tab) => data.puedeReincorporar || tab.href !== '/preceptor/reincorporaciones') as tab}
         <a

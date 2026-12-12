@@ -6,7 +6,7 @@
     { href: '/admin',            label: 'Resumen',    icon: '📊', exact: true },
     { href: '/admin/usuarios',   label: 'Usuarios',   icon: '🔑' },
     { href: '/admin/status',     label: 'Moodle',     icon: '🔌' },
-    { href: '/admin/logs',       label: 'Logs',       icon: '📜' },
+    { href: '/admin/actividad',  label: 'Actividad',  icon: '📜' },
     { href: '/admin/conectados', label: 'Conectados', icon: '👥' }
   ];
 

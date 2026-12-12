@@ -1,4 +1,4 @@
-import { exigirGabinete } from '$lib/server/gabinete/acceso.js';
+import { exigirGabinete, ambitoCasos } from '$lib/server/gabinete/acceso.js';
 import {
   estadisticasGabinete,
   estadisticasACsv,
@@ -11,7 +11,7 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async ({ locals, url }) => {
   const usuarioId = await exigirGabinete(locals.usuario);
   const periodo = normalizarPeriodo(url.searchParams.get('desde'), url.searchParams.get('hasta'));
-  const csv = estadisticasACsv(await estadisticasGabinete(periodo));
+  const csv = estadisticasACsv(await estadisticasGabinete(periodo, await ambitoCasos(usuarioId)));
   await registrarAccion({ usuarioId, accion: 'gabinete.estadisticas.csv', payload: periodo });
   return new Response(csv, {
     headers: {

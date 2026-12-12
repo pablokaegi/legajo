@@ -13,6 +13,7 @@ export const ROLES_GESTIONABLES: RolNombre[] = ['admin', 'directivo', 'preceptor
 
 export const PIN_VALIDO = /^\d{6,8}$/;
 export const EMAIL_VALIDO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+type RolConCursos = 'docente' | 'preceptor' | 'gabinete';
 
 export async function listarUsuariosConRoles() {
   const [us, rs] = await Promise.all([
@@ -24,7 +25,7 @@ export async function listarUsuariosConRoles() {
   ]);
   return us.map((u) => {
     const asignados = rs.filter((r) => r.usuarioId === u.id);
-    const porRol = (rol: 'docente' | 'preceptor') => asignados
+    const porRol = (rol: RolConCursos) => asignados
       .filter((r) => r.rol === rol)
       .map((r) => idCursoDeAlcance(r.scope))
       .filter((id): id is number => id !== null);
@@ -33,6 +34,9 @@ export async function listarUsuariosConRoles() {
       roles: [...new Set(asignados.map((r) => r.rol as RolNombre))],
       cursosDocente: porRol('docente'),
       cursosPreceptor: porRol('preceptor'),
+      cursosGabinete: porRol('gabinete'),
+      gabineteInstitucional: asignados.some((r) => r.rol === 'gabinete') &&
+        asignados.every((r) => r.rol !== 'gabinete' || r.scope === null),
       preceptorInstitucional: asignados.some((r) => r.rol === 'preceptor') &&
         asignados.every((r) => r.rol !== 'preceptor' || r.scope === null)
     };
@@ -42,9 +46,13 @@ export async function listarUsuariosConRoles() {
 /** Reemplaza el alcance de un rol existente y conserva los otros roles de la cuenta. */
 export async function actualizarCursosDeRol(
   usuarioId: number,
-  rol: 'docente' | 'preceptor',
-  ids: number[]
+  rol: RolConCursos,
+  ids: number[],
+  institucional = false
 ): Promise<boolean> {
+  // Una fila sin alcance equivale a toda la institución para preceptoría y gabinete.
+  if (institucional ? (rol === 'docente' || ids.length > 0) : (!ids.length && rol !== 'docente')) return false;
+  if (ids.some(id => !Number.isSafeInteger(id) || id < 1)) return false;
   return db.transaction(async (tx) => {
     const [usuario] = await tx.select({ id: usuarios.id }).from(usuarios)
       .where(eq(usuarios.id, usuarioId)).for('update');
@@ -66,35 +74,37 @@ export async function crearUsuario(data: {
   roles: RolNombre[];
 }): Promise<number> {
   const pinHash = await hashPin(data.pin);
-  const [res] = await db.insert(usuarios).values({
-    nombre: data.nombre,
-    email: data.email.toLowerCase(),
-    pinHash,
-    activo: true
+  return db.transaction(async tx => {
+    const [res] = await tx.insert(usuarios).values({
+      nombre: data.nombre, email: data.email.toLowerCase(), pinHash, activo: true
+    });
+    const id = Number(res.insertId);
+    if (data.roles.length > 0) {
+      await tx.insert(roles).values(data.roles.map((rol) => ({ usuarioId: id, rol, scope: null })));
+    }
+    return id;
   });
-  const id = Number((res as { insertId: number }).insertId);
-  if (data.roles.length > 0) {
-    await db.insert(roles).values(data.roles.map((rol) => ({ usuarioId: id, rol, scope: null })));
-  }
-  return id;
 }
 
 /** Deja exactamente esos roles (de los gestionables); no toca otros roles. */
-export async function actualizarRoles(usuarioId: number, nuevos: RolNombre[]) {
-  const actuales = await db
-    .select({ rol: roles.rol })
-    .from(roles)
-    .where(eq(roles.usuarioId, usuarioId));
-  const tiene = new Set(actuales.map((r) => r.rol));
-  const quitar = ROLES_GESTIONABLES.filter((r) => tiene.has(r) && !nuevos.includes(r));
-  const agregar = nuevos.filter((r) => !tiene.has(r));
-  if (quitar.length > 0) {
-    await db.delete(roles).where(and(eq(roles.usuarioId, usuarioId), inArray(roles.rol, quitar)));
-  }
-  if (agregar.length > 0) {
-    await db.insert(roles).values(agregar.map((rol) => ({ usuarioId, rol, scope: null })));
-  }
-  return { quitar, agregar };
+export async function actualizarRoles(usuarioId: number, nuevos: RolNombre[], altasConfirmadas: string[]) {
+  return db.transaction(async tx => {
+    const [usuario] = await tx.select({ id: usuarios.id }).from(usuarios)
+      .where(eq(usuarios.id, usuarioId)).for('update');
+    if (!usuario) return null;
+    const actuales = await tx.select({ rol: roles.rol }).from(roles).where(eq(roles.usuarioId, usuarioId));
+    const tiene = new Set(actuales.map(r => r.rol));
+    const quitar = ROLES_GESTIONABLES.filter(r => tiene.has(r) && !nuevos.includes(r));
+    const agregar = nuevos.filter(r => !tiene.has(r));
+    if (agregar.some(r => !altasConfirmadas.includes(r))) return null;
+    if (quitar.length > 0) {
+      await tx.delete(roles).where(and(eq(roles.usuarioId, usuarioId), inArray(roles.rol, quitar)));
+    }
+    if (agregar.length > 0) {
+      await tx.insert(roles).values(agregar.map(rol => ({ usuarioId, rol, scope: null })));
+    }
+    return { quitar, agregar };
+  });
 }
 
 export async function resetearPin(usuarioId: number, pin: string) {

@@ -10,7 +10,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
   const isPublicRoute = url.pathname.startsWith('/votar/') || url.pathname.startsWith('/autorizar/');
 
   if (isApiRoute || isPublicRoute) {
-    return { usuario: locals.usuario, institucion: identidadInstitucional() };
+    return { usuario: null, institucion: identidadInstitucional() };
   }
 
   if (!locals.usuario && !isAuthRoute) {
@@ -21,5 +21,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
     redirect(303, '/');
   }
 
-  return { usuario: locals.usuario, institucion: identidadInstitucional() };
+  const u = locals.usuario;
+  const usuario = u ? { usuarioId: u.usuarioId, nombre: u.nombre, email: u.email, roles: u.roles } : null;
+  return { usuario, institucion: identidadInstitucional() };
 };

@@ -1,39 +1,32 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/state';
+  import { afterNavigate } from '$app/navigation';
+  import Icono from '$lib/components/IconoLegajo.svelte';
 
   let { data, children } = $props();
-
-  const ROL_PRECEPTOR = ['admin', 'preceptor', 'directivo'];
-  const ROL_STAFF = ['admin', 'docente', 'preceptor', 'directivo', 'gabinete'];
-  const ROL_GABINETE = ['admin', 'gabinete'];
-
+  let abierto = $state(false);
+  afterNavigate(() => { abierto = false; });
   const roles = $derived<string[]>(data.usuario?.roles ?? []);
-  const vistaAula = $derived(page.url.pathname === '/aula/oral' || page.url.pathname === '/gabinete/aula-ciencias' ||
-    page.url.pathname.startsWith('/laboratorio/apoyos'));
-  const tiene = (lista: string[]) => roles.some((r) => lista.includes(r));
-  // Una cuenta solo de familia no ve los módulos internos; el personal los ve
-  // todos y los que su rol no habilita aparecen opacados.
-  const soloFamilia = $derived(roles.length > 0 && roles.every((r) => r === 'padre'));
-
-  const navItems = $derived(
-    [
-      { href: '/', label: 'Inicio', icon: '🏠', ok: true },
-      { href: '/cursos', label: 'Cursos', icon: '📚', ok: true },
-      { href: '/observaciones/nueva', label: 'Nueva', icon: '✏️', ok: true },
-      { href: '/observaciones/historial', label: 'Historial', icon: '📋', ok: true },
-      { href: '/agrupamientos', label: 'Agrupamientos', icon: '🧩', ok: tiene(ROL_STAFF) },
-      { href: '/pizarra', label: 'Pizarra', icon: '🖥️', ok: tiene(ROL_STAFF) },
-      { href: '/gabinete', label: 'Gabinete', icon: '🧠', ok: tiene(ROL_GABINETE) },
-      { href: '/preceptor', label: 'Preceptor', icon: '📌', ok: tiene(ROL_PRECEPTOR) },
-      { href: '/institucional', label: 'Institucional', icon: '🏫', ok: tiene(ROL_PRECEPTOR) },
-      { href: '/admin', label: 'Config', icon: '⚙️', ok: tiene(['admin']) }
-    ].filter((i) => i.ok || !soloFamilia)
-  );
-
-  function isActive(href: string): boolean {
-    if (href === '/') return page.url.pathname === '/';
-    return page.url.pathname.startsWith(href);
+  const tiene = (...lista: string[]) => roles.some((r) => lista.includes(r));
+  const staff = $derived(tiene('admin','docente','preceptor','directivo','gabinete'));
+  const gestion = $derived(tiene('admin','directivo','preceptor'));
+  const amplia = $derived(['/aula/oral','/gabinete/aula-ciencias','/gabinete/por-materia','/laboratorio/apoyos']
+    .some(ruta => page.url.pathname.startsWith(ruta)));
+  const navItems = $derived([
+    { href: '/', label: 'Inicio', icon: 'inicio', ok: true },
+    { href: '/cursos', label: 'Cursos', icon: 'cursos', ok: true },
+    { href: '/observaciones/nueva', label: 'Observación', icon: 'agregar', ok: staff },
+    { href: '/observaciones/historial', label: 'Historial', icon: 'historial', ok: true },
+    { href: '/agrupamientos', label: 'Agrupamientos', icon: 'grupos', ok: staff },
+    { href: '/pizarra', label: 'Pizarra', icon: 'pizarra', ok: staff },
+    { href: '/gabinete', label: 'Gabinete', icon: 'gabinete', ok: tiene('admin','gabinete') },
+    { href: '/preceptor', label: 'Preceptor', icon: 'preceptor', ok: gestion },
+    { href: '/institucional', label: 'Institucional', icon: 'escuela', ok: gestion },
+    { href: '/admin', label: 'Configuración', icon: 'config', ok: tiene('admin') }
+  ].filter(i => i.ok));
+  function activo(ruta: string) {
+    return ruta === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(ruta);
   }
 </script>
 
@@ -49,10 +42,13 @@
   <div class="min-h-screen bg-gray-50 flex flex-col" data-marca={data.institucion.alere ? 'alere' : undefined}>
     <!-- Header -->
     <header class="print:hidden bg-indigo-600 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-10 shadow-md">
-      <a href="/" aria-label={data.institucion.app + ' · Inicio'} class="flex items-center gap-2">
+      <div class="flex items-center gap-3">
+        <button type="button" class="rounded p-2 hover:bg-white/15 {amplia ? '' : 'lg:hidden'}" aria-label="Menú de Legajo" aria-expanded={abierto} onclick={() => abierto = !abierto}><Icono nombre="menu" /></button>
+        <a href="/" aria-label={data.institucion.app + ' · Inicio'} class="flex items-center gap-2">
         <img src={data.institucion.logo} alt={data.institucion.sigla} class="h-8 w-auto" onerror={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
         <span class="font-bold text-lg tracking-tight hidden sm:inline">Legajo</span>
-      </a>
+        </a>
+      </div>
       <div class="flex items-center gap-3">
         <span class="text-sm opacity-90 hidden sm:block">{data.usuario.nombre}</span>
         <form method="POST" action="/auth?/logout">
@@ -66,66 +62,28 @@
       </div>
     </header>
 
-    <!-- Contenido principal -->
-    <main class={vistaAula
-      ? 'flex-1 min-w-0 w-full max-w-7xl mx-auto px-4 py-5'
-      : 'flex-1 pb-20 sm:pb-6 max-w-2xl w-full mx-auto px-4 py-5'}>
-      {@render children()}
-    </main>
 
-    {#if !vistaAula}
-    <!-- Navegación inferior (móvil) -->
-    <nav class="print:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex sm:hidden z-10">
-      {#each navItems as item}
-        {#if item.ok}
-          <a
-            href={item.href}
-            class="flex-1 flex flex-col items-center py-2 text-xs transition-colors
-                   {isActive(item.href)
-                     ? 'text-indigo-600 font-semibold'
-                     : 'text-gray-500 hover:text-indigo-500'}"
-          >
-            <span class="text-xl leading-none mb-0.5">{item.icon}</span>
-            {item.label}
-          </a>
-        {:else}
-          <span aria-disabled="true" title="No habilitado para tu rol"
-            class="flex-1 flex flex-col items-center py-2 text-xs text-gray-400 opacity-40 grayscale cursor-not-allowed select-none">
-            <span class="text-xl leading-none mb-0.5">{item.icon}</span>
-            {item.label}
-          </span>
-        {/if}
-      {/each}
-    </nav>
-
-    <!-- Navegación lateral (desktop) -->
-    <nav class="print:hidden hidden sm:flex fixed left-0 top-14 bottom-0 w-48 bg-white border-r border-gray-200 flex-col pt-4 px-2 gap-1">
-      {#each navItems as item}
-        {#if item.ok}
-          <a
-            href={item.href}
-            class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors
-                   {isActive(item.href)
-                     ? 'bg-indigo-50 text-indigo-700 font-medium'
-                     : 'text-gray-600 hover:bg-gray-50'}"
-          >
-            <span>{item.icon}</span>
-            {item.label}
-          </a>
-        {:else}
-          <span aria-disabled="true" title="No habilitado para tu rol"
-            class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-400 opacity-50 cursor-not-allowed select-none">
-            <span class="grayscale">{item.icon}</span>
-            {item.label}
-            <span class="ml-auto text-[10px]">🔒</span>
-          </span>
-        {/if}
-      {/each}
-    </nav>
-    {/if}
+    <div class={'mx-auto w-full flex-1 ' + (amplia ? '' : 'lg:flex')}>
+      <nav aria-label="Módulos de Legajo" class={'print:hidden border-gray-200 bg-white p-3 ' +
+        (abierto ? 'block border-b ' : 'hidden ') +
+        (amplia ? '' : 'lg:block lg:w-52 lg:shrink-0 lg:border-r')}>
+        <div class={'grid gap-1 grid-cols-2 sm:grid-cols-3 ' + (amplia ? 'lg:grid-cols-5' : 'lg:sticky lg:top-20 lg:grid-cols-1')}>
+          {#each navItems as item}
+            <a href={item.href} aria-current={activo(item.href) ? 'page' : undefined}
+              class={'flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-medium lg:px-3 ' +
+                (activo(item.href) ? 'bg-indigo-100 text-indigo-800' : 'text-gray-600 hover:bg-indigo-50 hover:text-indigo-800')}>
+              <Icono nombre={item.icon} size={18} /> {item.label}
+            </a>
+          {/each}
+        </div>
+      </nav>
+      <main class={'mx-auto w-full min-w-0 px-4 py-5 print:max-w-none print:p-0 ' +
+        (amplia ? 'max-w-7xl' : page.url.pathname === '/' ? 'max-w-6xl lg:px-8' : 'max-w-3xl')}>
+        {@render children()}
+      </main>
+    </div>
   </div>
 {:else}
-  <!-- Páginas sin sesión (solo /auth) -->
   <div class="min-h-screen bg-gray-50" data-marca={data.institucion.alere ? 'alere' : undefined}>
     {@render children()}
   </div>
