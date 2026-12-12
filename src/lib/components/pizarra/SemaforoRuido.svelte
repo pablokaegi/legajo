@@ -1,7 +1,7 @@
 <script lang="ts">
   // Semáforo de ruido con el micrófono del equipo. El audio se analiza en el
   // navegador: no se graba ni se envía a ningún lado.
-  import { onDestroy } from 'svelte';
+  import { onMount } from 'svelte';
 
   let activo = $state(false);
   let nivel = $state(0); // 0-100, suavizado
@@ -9,7 +9,9 @@
   let error = $state('');
   let stream: MediaStream | null = null;
   let ctx: AudioContext | null = null;
-  let raf = 0;
+  let raf: number | null = null;
+  let montado = false;
+  let solicitando = $state(false);
 
   // Umbrales en función de la sensibilidad: más sensible = se pone rojo antes.
   let umbralAmarillo = $derived(70 - sensibilidad * 0.4);
@@ -20,9 +22,16 @@
   const TEXTO = { verde: 'Volumen adecuado', amarillo: 'Bajemos un poco', rojo: 'Mucho ruido' } as const;
 
   async function activar() {
+    if (!montado || solicitando || activo) return;
+    solicitando = true;
     error = '';
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const entrada = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!montado) {
+        entrada.getTracks().forEach(t => t.stop());
+        return;
+      }
+      stream = entrada;
       ctx = new AudioContext();
       const src = ctx.createMediaStreamSource(stream);
       const an = ctx.createAnalyser();
@@ -42,11 +51,15 @@
       };
       loop();
     } catch {
+      apagar();
       error = 'No se pudo usar el micrófono. Revisá que la pizarra (o la PC conectada) tenga micrófono y dale permiso al navegador.';
+    } finally {
+      solicitando = false;
     }
   }
   function apagar() {
-    cancelAnimationFrame(raf);
+    if (raf !== null) cancelAnimationFrame(raf);
+    raf = null;
     stream?.getTracks().forEach((t) => t.stop());
     ctx?.close().catch(() => {});
     stream = null;
@@ -54,15 +67,22 @@
     activo = false;
     nivel = 0;
   }
-  onDestroy(apagar);
+  // El servidor también renderiza este panel. Solo el navegador inicia y libera audio.
+  onMount(() => {
+    montado = true;
+    return () => {
+      montado = false;
+      apagar();
+    };
+  });
 </script>
 
 <div class="flex flex-col items-center gap-6 py-4">
   {#if !activo}
     <p class="text-2xl text-gray-600 text-center max-w-2xl">
-      Muestra en grande si el volumen del aula está bien. Usa el micrófono del equipo; el sonido no se graba ni se envía.
+      Muestra en grande el volumen del aula. Usa el micrófono del equipo. El sonido se procesa en este dispositivo sin grabarse ni enviarse.
     </p>
-    <button onclick={activar} class="px-12 py-6 rounded-2xl bg-indigo-600 text-white text-3xl font-bold">🎤 Activar</button>
+    <button onclick={activar} disabled={solicitando} class="px-12 py-6 rounded-2xl bg-indigo-600 text-white text-3xl font-bold">{solicitando ? 'Esperando permiso…' : 'Activar micrófono'}</button>
     {#if error}<p class="text-xl text-red-600 text-center max-w-2xl">{error}</p>{/if}
   {:else}
     <div class="w-64 h-64 md:w-80 md:h-80 rounded-full transition-colors duration-300 flex items-center justify-center"

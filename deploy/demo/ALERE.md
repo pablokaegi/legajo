@@ -44,7 +44,7 @@ El cruce de Matemática y Geografía requiere acordar la rúbrica al preparar la
 
 Las ocho actividades de ambas materias son ejemplos ya calificados en el campus ficticio. El informe consulta Moodle al abrirse. La revisión del apoyo sigue vinculada a Ciencias. Evitá reutilizar un código si los criterios o las escalas son distintos.
 
-Ejecutá las pruebas con datos ficticios en memoria mediante `node --import tsx --test deploy/demo/moodle-lectura.test.mts deploy/demo/blitz-politica.test.mjs deploy/demo/cuestionario-ciencias.test.mts deploy/demo/cruce-ciencias.test.mts deploy/demo/trayectoria.test.mts deploy/demo/objetivos-transversales.test.mts`.
+Ejecutá las pruebas con datos ficticios en memoria mediante `node --import tsx --test deploy/demo/moodle-lectura.test.mts deploy/demo/blitz-politica.test.mjs deploy/demo/cuestionario-ciencias.test.mts deploy/demo/cruce-ciencias.test.mts deploy/demo/trayectoria.test.mts deploy/demo/objetivos-transversales.test.mts deploy/demo/pizarra.test.mjs`.
 
 ## Qué cambia en cada servidor
 

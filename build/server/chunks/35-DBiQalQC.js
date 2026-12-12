@@ -1,0 +1,98 @@
+import { r as registrarAccion, i as ipDe } from './audit-DmmeLu-W.js';
+import { e as exigirGabinete, c as cursoGabinete } from './acceso-B4bzULoW.js';
+import { b as categoriasDesdeAlerta } from './categorias-BK8Z_nGh.js';
+import { m as motivoDesdeAlerta, U as UMBRALES } from './alerta-BpwCzyy7.js';
+import { g as casoAbiertoDe, f as alertaDelCurso, c as crearCaso, h as casosAbiertosPorAlumno } from './gabinete-C_AdALoK.js';
+import { fail, redirect, error } from '@sveltejs/kit';
+import './db-Bk76sgpo.js';
+import './chunk-BBx_TEkp.js';
+import './shared-server-asDUS7ug.js';
+import 'mysql2/promise';
+import 'drizzle-orm/mysql2';
+import 'drizzle-orm/mysql2/migrator';
+import 'drizzle-orm/mysql-core';
+import 'node:path';
+import 'node:fs';
+import './authz-D4TK62D7.js';
+import 'drizzle-orm';
+import './cursos-DB7h8uV_.js';
+import './rest-qugARKMk.js';
+import './guia-EGVtkUDu.js';
+import './agrupamientos-UrjA5Q5h.js';
+import 'node:crypto';
+import './perfilAlumnos-UJ845w-l.js';
+
+//#region src/routes/gabinete/curso/[cursoId]/+page.server.ts
+function cursoId(param) {
+	const id = Number(param);
+	if (!Number.isSafeInteger(id) || id <= 0) error(400, "Curso inválido");
+	return id;
+}
+var load = async ({ locals, params, url }) => {
+	const usuarioId = await exigirGabinete(locals.usuario);
+	const id = cursoId(params.cursoId);
+	const conNotas = url.searchParams.get("notas") === "1";
+	const { alumnos: roster, nombre: cursoNombre } = await cursoGabinete(usuarioId, id);
+	const { filas, hayVotacion } = await alertaDelCurso(id, roster, { conNotas });
+	const casos = await casosAbiertosPorAlumno(roster.map((a) => a.id), id);
+	return {
+		cursoId: id,
+		cursoNombre,
+		conNotas,
+		hayVotacion,
+		umbrales: UMBRALES,
+		filas: filas.map((f) => ({
+			...f,
+			casoId: casos.get(f.id) ?? null
+		}))
+	};
+};
+var actions = { abrirCaso: async ({ request, locals, params }) => {
+	const usuarioId = await exigirGabinete(locals.usuario);
+	const id = cursoId(params.cursoId);
+	const fd = await request.formData();
+	const alumnoId = Number(fd.get("alumnoId"));
+	const { alumnos: roster, nombre: cursoNombre } = await cursoGabinete(usuarioId, id);
+	if (!roster.some((a) => a.id === alumnoId)) return fail(400, { error: "Alumno inválido." });
+	const existente = await casoAbiertoDe(alumnoId, id);
+	if (existente) throw redirect(303, `/gabinete/casos/${existente.id}`);
+	const { filas } = await alertaDelCurso(id, roster, { conNotas: false });
+	const fila = filas.find((f) => f.id === alumnoId);
+	const casoId = await crearCaso({
+		alumnoMoodleId: alumnoId,
+		alumnoNombre: fila.nombre,
+		cursoMoodleId: id,
+		cursoNombre,
+		motivo: motivoDesdeAlerta(fila),
+		categorias: categoriasDesdeAlerta(fila),
+		nivel: Math.max(2, fila.nivel),
+		origen: "alerta",
+		estado: "evaluacion",
+		derivadoPor: usuarioId
+	});
+	await registrarAccion({
+		usuarioId,
+		accion: "gabinete.caso.abrir",
+		tablaDestino: "gabinete_casos",
+		idDestino: casoId,
+		ip: ipDe(request)
+	});
+	throw redirect(303, `/gabinete/casos/${casoId}`);
+} };
+
+var _page_server_ts = /*#__PURE__*/Object.freeze({
+	__proto__: null,
+	actions: actions,
+	load: load
+});
+
+const index = 35;
+let component_cache;
+const component = async () => component_cache ??= (await import('./_page.svelte-C7sRu-Lz.js')).default;
+const server_id = "src/routes/gabinete/curso/[cursoId]/+page.server.ts";
+const imports = ["_app/immutable/nodes/35.BD3LfitD.js","_app/immutable/chunks/DR52V0NW.js","_app/immutable/chunks/C3z-PEnZ.js","_app/immutable/chunks/Bl1USphS.js","_app/immutable/chunks/CdiYRsxO.js","_app/immutable/chunks/BUFHfKnN.js"];
+const stylesheets = [];
+const fonts = [];
+
+export { component, fonts, imports, index, _page_server_ts as server, server_id, stylesheets };
+//# sourceMappingURL=35-DBiQalQC.js.map
