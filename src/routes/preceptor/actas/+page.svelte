@@ -1,37 +1,19 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  let { data } = $props();
+  import type { PageProps } from './$types';
+  let { data }: PageProps = $props();
 
   let busqueda = $state('');
-  let filtroEstado = $state(data.estado ?? '');
-  let listaFiltrada = $state<any[]>(data.lista);
-
-  onMount(() => {
-    listaFiltrada = data.lista;
-  });
-
-  function filtrar() {
+  const filtroEstado = $derived(data.estado ?? '');
+  const listaFiltrada = $derived.by(() => {
     const q = busqueda.trim().toLowerCase();
-    const e = filtroEstado;
-    listaFiltrada = data.lista.filter((acta: any) => {
-      const matchTexto = !q ||
-        (acta.titulo ?? '').toLowerCase().includes(q) ||
-        (acta.resumen ?? '').toLowerCase().includes(q) ||
-        (acta.alumnos ?? []).some((a: any) => a.alumnoNombre.toLowerCase().includes(q));
-      const matchEstado = !e || acta.estado === e;
-      return matchTexto && matchEstado;
-    });
-  }
-
-  function setEstado(e: string) {
-    filtroEstado = e;
-    filtrar();
-  }
+    if (!q) return data.lista;
+    return data.lista.filter(acta => acta.titulo.toLowerCase().includes(q) ||
+      acta.resumen.toLowerCase().includes(q) ||
+      acta.alumnos.some(a => a.alumnoNombre.toLowerCase().includes(q)));
+  });
 
   function limpiar() {
     busqueda = '';
-    filtroEstado = '';
-    listaFiltrada = data.lista;
   }
 
   function buildPageUrl(p: number) {
@@ -56,8 +38,7 @@
     <input
       type="text"
       bind:value={busqueda}
-      oninput={filtrar}
-      placeholder="Buscar por alumno, título o resumen..."
+      placeholder="Buscar en esta página por alumno, título o resumen"
       class="form-input pl-9 w-full text-sm"
     />
     {#if busqueda}
@@ -71,11 +52,11 @@
   <!-- Filtro estado -->
   <div class="flex gap-2 overflow-x-auto pb-1">
     {#each [['', 'Todas'], ['abierta', 'Abiertas'], ['cerrada', 'Cerradas']] as [val, lbl]}
-      <button
-        onclick={() => setEstado(val)}
+      <a
+        href={val ? "?estado=" + val : "/preceptor/actas"}
         class="text-xs px-3 py-1.5 rounded-full border whitespace-nowrap transition-colors
                {filtroEstado === val ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-gray-300 text-gray-600 hover:border-indigo-300'}"
-      >{lbl}</button>
+      >{lbl}</a>
     {/each}
   </div>
 
@@ -104,19 +85,21 @@
             <span class="text-xs px-2 py-0.5 rounded-full flex-shrink-0 {acta.estado === 'abierta' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}">{acta.estado}</span>
           </div>
           {#if acta.alumnos && acta.alumnos.length > 0}
-            <p class="text-xs text-indigo-600">👤 {acta.alumnos.map((a: any) => a.alumnoNombre).join(', ')}</p>
+            <p class="text-xs text-indigo-600">👤 {acta.alumnos.map(a => a.alumnoNombre).join(', ')}</p>
           {/if}
           <p class="text-xs text-gray-500">📅 {acta.fecha}</p>
           <p class="text-xs text-gray-600 line-clamp-2">{acta.resumen}</p>
         </a>
       {/each}
     </div>
+  {/if}
+  {#if data.page > 1 || data.hayMas}
     <div class="flex gap-2 justify-center pt-2">
       {#if data.page > 1}
         <a href={buildPageUrl(data.page - 1)} class="text-sm text-indigo-600 hover:underline">← Anterior</a>
       {/if}
       <span class="text-sm text-gray-500">Página {data.page}</span>
-      {#if data.lista.length === 20}
+      {#if data.hayMas}
         <a href={buildPageUrl(data.page + 1)} class="text-sm text-indigo-600 hover:underline">Siguiente →</a>
       {/if}
     </div>

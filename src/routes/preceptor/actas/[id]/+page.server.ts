@@ -3,12 +3,13 @@ import { redirect, error } from '@sveltejs/kit';
 import { obtenerActaCompleta, usuarioPuedeVerActa } from '$lib/server/services/actas.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store' });
   if (!locals.usuario) throw redirect(303, '/auth');
   await exigirGestion(locals.usuario.usuarioId);
 
-  const id = parseInt(params.id, 10);
-  if (isNaN(id)) error(400, 'ID inválido');
+  const id = Number(params.id);
+  if (!Number.isSafeInteger(id) || id < 1) error(400, 'ID inválido');
 
   const acta = await obtenerActaCompleta(id);
   if (!acta) error(404, 'Acta no encontrada');

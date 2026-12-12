@@ -4,14 +4,15 @@ import { puedeVerActas, puedeEditarActa } from '$lib/server/services/authz.js';
 import { registrarAccion, ipDe } from '$lib/server/services/audit.js';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ params, locals }) => {
+export const GET: RequestHandler = async ({ params, locals, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store' });
   if (!locals.usuario) return json({ error: 'No autorizado' }, { status: 401 });
   if (!(await puedeVerActas(locals.usuario.usuarioId))) {
     return json({ error: 'Sin permiso' }, { status: 403 });
   }
 
-  const id = parseInt(params.id, 10);
-  if (isNaN(id)) return json({ error: 'ID inválido' }, { status: 400 });
+  const id = Number(params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return json({ error: 'ID inválido' }, { status: 400 });
 
   const acta = await obtenerActaCompleta(id);
   if (!acta) return json({ error: 'Acta no encontrada' }, { status: 404 });
@@ -31,8 +32,8 @@ export const PUT: RequestHandler = async ({ params, request, locals }) => {
     return json({ error: 'Sin permiso para editar actas' }, { status: 403 });
   }
 
-  const id = parseInt(params.id, 10);
-  if (isNaN(id)) return json({ error: 'ID inválido' }, { status: 400 });
+  const id = Number(params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return json({ error: 'ID inválido' }, { status: 400 });
 
   // Autorización a nivel objeto: solo el creador o un directivo/admin edita.
   if (!(await usuarioPuedeEditarActa(locals.usuario.usuarioId, id))) {

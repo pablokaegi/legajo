@@ -56,6 +56,7 @@ export async function obtenerLegajoAlumno(
   let actasRows: Array<typeof actas.$inferSelect> = [];
   if (actaIds.length > 0) {
     const conds = [inArray(actas.id, actaIds)];
+    if (scope) conds.push(inArray(actas.cursoMoodleId, scope));
     if (!acceso.verTodas) {
       const idsComoAsistente = db
         .select({ id: actasAsistentes.actaId })

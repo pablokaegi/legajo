@@ -10,75 +10,77 @@ return {
 	assets: new Set(["alere/icono-192.png","alere/icono-512.png","alere/manifest.json","alere/marca.webp"]),
 	mimeTypes: {".png":"image/png",".json":"application/json",".webp":"image/webp"},
 	_: {
-		client: {start:"_app/immutable/entry/start.D1zUSVCY.js",app:"_app/immutable/entry/app.D7rwj7tZ.js",imports:["_app/immutable/entry/start.D1zUSVCY.js","_app/immutable/chunks/Rkv-d8qz.js","_app/immutable/chunks/nL315AT-.js","_app/immutable/entry/app.D7rwj7tZ.js","_app/immutable/chunks/nL315AT-.js","_app/immutable/chunks/Dm1K7jdE.js","_app/immutable/chunks/BUFHfKnN.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
+		client: {start:"_app/immutable/entry/start.p46H7tRV.js",app:"_app/immutable/entry/app.Bv3r3HpS.js",imports:["_app/immutable/entry/start.p46H7tRV.js","_app/immutable/chunks/8J9KcsTM.js","_app/immutable/chunks/BzTStWHu.js","_app/immutable/entry/app.Bv3r3HpS.js","_app/immutable/chunks/BzTStWHu.js","_app/immutable/chunks/l76i3I-W.js","_app/immutable/chunks/BuuOoG6i.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
 		nodes: [
-			__memo(() => import('./chunks/0-Cin2j3X1.js')),
-			__memo(() => import('./chunks/1-zCTLOxw5.js')),
-			__memo(() => import('./chunks/2-X--hGJZR.js')),
-			__memo(() => import('./chunks/3-iuVN3J6M.js')),
-			__memo(() => import('./chunks/4-8mS394nA.js')),
-			__memo(() => import('./chunks/5-D4_w2ROH.js')),
-			__memo(() => import('./chunks/6-BU6RHcyA.js')),
-			__memo(() => import('./chunks/7-CjyNDIjM.js')),
-			__memo(() => import('./chunks/8-BPfpngl3.js')),
-			__memo(() => import('./chunks/9-CJakGKrW.js')),
-			__memo(() => import('./chunks/10-CdqtVmjh.js')),
-			__memo(() => import('./chunks/11-DsseSlUY.js')),
-			__memo(() => import('./chunks/12-UuNkCzZS.js')),
-			__memo(() => import('./chunks/13-Ck0tCts_.js')),
-			__memo(() => import('./chunks/14-C09G3buk.js')),
-			__memo(() => import('./chunks/15-DTFOXiRB.js')),
-			__memo(() => import('./chunks/16-GDoPjkdR.js')),
-			__memo(() => import('./chunks/17-DJcFk47q.js')),
-			__memo(() => import('./chunks/18-BUAySx_7.js')),
-			__memo(() => import('./chunks/19-LJJevc9T.js')),
-			__memo(() => import('./chunks/20-jx99ZN2t.js')),
-			__memo(() => import('./chunks/21-Cs-NXhly.js')),
-			__memo(() => import('./chunks/22-DDPHDAWr.js')),
-			__memo(() => import('./chunks/23-D_qXw006.js')),
-			__memo(() => import('./chunks/24-BzZPgMyy.js')),
-			__memo(() => import('./chunks/25-DOlGZwGt.js')),
-			__memo(() => import('./chunks/26-CqCoNWW_.js')),
-			__memo(() => import('./chunks/27-DYj7aub4.js')),
-			__memo(() => import('./chunks/28-2sGLuGwr.js')),
-			__memo(() => import('./chunks/29-BPXgK1nz.js')),
-			__memo(() => import('./chunks/30-zT4h0zNB.js')),
-			__memo(() => import('./chunks/31-7pRTVJHJ.js')),
-			__memo(() => import('./chunks/32-CNVRjGBo.js')),
-			__memo(() => import('./chunks/33-QQURzboe.js')),
-			__memo(() => import('./chunks/34-BemuEpIj.js')),
-			__memo(() => import('./chunks/35-DG2OykKS.js')),
-			__memo(() => import('./chunks/36-DGNhV73e.js')),
-			__memo(() => import('./chunks/37-DSBcbidZ.js')),
-			__memo(() => import('./chunks/38-B8aR8tzr.js')),
-			__memo(() => import('./chunks/39-BdBh-Rvw.js')),
+			__memo(() => import('./chunks/0-D6WVjK1c.js')),
+			__memo(() => import('./chunks/1-fFwig5zF.js')),
+			__memo(() => import('./chunks/2-BW-sJAnI.js')),
+			__memo(() => import('./chunks/3-Bag8Rogr.js')),
+			__memo(() => import('./chunks/4-DG552mya.js')),
+			__memo(() => import('./chunks/5-D-OiIxiO.js')),
+			__memo(() => import('./chunks/6-KX6TownB.js')),
+			__memo(() => import('./chunks/7-_OEoDzcJ.js')),
+			__memo(() => import('./chunks/8-CSXGp13l.js')),
+			__memo(() => import('./chunks/9-C9Sg9RKK.js')),
+			__memo(() => import('./chunks/10-BwQkUipd.js')),
+			__memo(() => import('./chunks/11-6-95grXb.js')),
+			__memo(() => import('./chunks/12-CYyZ-ufl.js')),
+			__memo(() => import('./chunks/13-BNA9BZPR.js')),
+			__memo(() => import('./chunks/14-BB4aLslk.js')),
+			__memo(() => import('./chunks/15-gdGAmGeD.js')),
+			__memo(() => import('./chunks/16-v6eTJTla.js')),
+			__memo(() => import('./chunks/17-Cw1Cc1_4.js')),
+			__memo(() => import('./chunks/18-CJEopTPF.js')),
+			__memo(() => import('./chunks/19-SBa6PscO.js')),
+			__memo(() => import('./chunks/20-Djy-WckG.js')),
+			__memo(() => import('./chunks/21-BgKprsYa.js')),
+			__memo(() => import('./chunks/22-BYPhOBIx.js')),
+			__memo(() => import('./chunks/23-DN4VZP81.js')),
+			__memo(() => import('./chunks/24-B46Jp64u.js')),
+			__memo(() => import('./chunks/25-BLKUoSlR.js')),
+			__memo(() => import('./chunks/26-EiOohCGL.js')),
+			__memo(() => import('./chunks/27-p2pJNZEX.js')),
+			__memo(() => import('./chunks/28-SA3VDzYK.js')),
+			__memo(() => import('./chunks/29-CPsfbkl_.js')),
+			__memo(() => import('./chunks/30-B57EqBJm.js')),
+			__memo(() => import('./chunks/31-BZIT_1cx.js')),
+			__memo(() => import('./chunks/32-CBSzmuoD.js')),
+			__memo(() => import('./chunks/33-CHATeIxd.js')),
+			__memo(() => import('./chunks/34-HKKyWQF4.js')),
+			__memo(() => import('./chunks/35-CTCCUlek.js')),
+			__memo(() => import('./chunks/36-BEVI94jt.js')),
+			__memo(() => import('./chunks/37-DMByUmUB.js')),
+			__memo(() => import('./chunks/38-BzkNgDRH.js')),
+			__memo(() => import('./chunks/39-ZdWsmExm.js')),
 			__memo(() => import('./chunks/40-DfrYCtmw.js')),
-			__memo(() => import('./chunks/41-DQiYS4Oc.js')),
-			__memo(() => import('./chunks/42-BCbCnDyw.js')),
-			__memo(() => import('./chunks/43-B1ySvpBH.js')),
-			__memo(() => import('./chunks/44-GTpCJuVO.js')),
-			__memo(() => import('./chunks/45-g0VNdzYM.js')),
-			__memo(() => import('./chunks/46-qehH_iiU.js')),
-			__memo(() => import('./chunks/47-CwBh-Csd.js')),
-			__memo(() => import('./chunks/48-tKJ9Llro.js')),
-			__memo(() => import('./chunks/49-D_pBr2Qp.js')),
-			__memo(() => import('./chunks/50-C_20b0AC.js')),
-			__memo(() => import('./chunks/51-C4FtZ13d.js')),
-			__memo(() => import('./chunks/52-BaYnFC74.js')),
-			__memo(() => import('./chunks/53-D10tvNKA.js')),
-			__memo(() => import('./chunks/54-CXtX7E0a.js')),
-			__memo(() => import('./chunks/55-UJe2058k.js')),
-			__memo(() => import('./chunks/56-DRHn2i8P.js')),
-			__memo(() => import('./chunks/57-DCN7Ywdo.js')),
-			__memo(() => import('./chunks/58-CUbRJacz.js')),
-			__memo(() => import('./chunks/59-bAJEyiz2.js')),
-			__memo(() => import('./chunks/60-CZ-BQgKc.js')),
-			__memo(() => import('./chunks/61-LMtQc1AE.js')),
-			__memo(() => import('./chunks/62-CpK4D1Xh.js')),
-			__memo(() => import('./chunks/63-agov7jQQ.js')),
-			__memo(() => import('./chunks/64-D9bE_mIS.js')),
-			__memo(() => import('./chunks/65-D4aLe9UF.js')),
-			__memo(() => import('./chunks/66-b9BVt8qd.js'))
+			__memo(() => import('./chunks/41-CZeE2BUl.js')),
+			__memo(() => import('./chunks/42-BN4BNIHx.js')),
+			__memo(() => import('./chunks/43-BF4pxahL.js')),
+			__memo(() => import('./chunks/44-BVFVFym9.js')),
+			__memo(() => import('./chunks/45-BY-oO8pX.js')),
+			__memo(() => import('./chunks/46-B0RSByWJ.js')),
+			__memo(() => import('./chunks/47-DnWV2tiR.js')),
+			__memo(() => import('./chunks/48-1j6F78QP.js')),
+			__memo(() => import('./chunks/49-M8VpM0sE.js')),
+			__memo(() => import('./chunks/50-DbF1CKPC.js')),
+			__memo(() => import('./chunks/51-Bz1fiE6J.js')),
+			__memo(() => import('./chunks/52-DVorZwIW.js')),
+			__memo(() => import('./chunks/53-CmED5oyZ.js')),
+			__memo(() => import('./chunks/54-DZueUj_D.js')),
+			__memo(() => import('./chunks/55-DtCv_ozv.js')),
+			__memo(() => import('./chunks/56-PpXQuB69.js')),
+			__memo(() => import('./chunks/57-Bf1BmyUB.js')),
+			__memo(() => import('./chunks/58-Yu7ETIUI.js')),
+			__memo(() => import('./chunks/59-K1lopG-h.js')),
+			__memo(() => import('./chunks/60-vcwBri3W.js')),
+			__memo(() => import('./chunks/61-D8WUTfHH.js')),
+			__memo(() => import('./chunks/62-DeYyMe1b.js')),
+			__memo(() => import('./chunks/63-DTGRWBoj.js')),
+			__memo(() => import('./chunks/64-pDmPrLMB.js')),
+			__memo(() => import('./chunks/65-DmwbwR-_.js')),
+			__memo(() => import('./chunks/66-Bls3f5u7.js')),
+			__memo(() => import('./chunks/67-DnBNGB-S.js')),
+			__memo(() => import('./chunks/68-DpzmbpKB.js'))
 		],
 		remotes: {
 			
@@ -180,98 +182,98 @@ return {
 				pattern: /^\/api\/actas\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-DiZbnVgy.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-BCpGr9d4.js'))
 			},
 			{
 				id: "/api/actas/[id]",
 				pattern: /^\/api\/actas\/([^/]+?)\/?$/,
 				params: [{"name":"id","optional":false,"rest":false,"chained":false}],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-BwFuaF39.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-BWvpwFGr.js'))
 			},
 			{
 				id: "/api/amonestaciones",
 				pattern: /^\/api\/amonestaciones\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-BRqgRQhN.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-DjvHQNDI.js'))
 			},
 			{
 				id: "/api/bulk/observations",
 				pattern: /^\/api\/bulk\/observations\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-BmYak3rQ.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-VGyNqLY5.js'))
 			},
 			{
 				id: "/api/export",
 				pattern: /^\/api\/export\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-DRZQJMTY.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-C1f7egCF.js'))
 			},
 			{
 				id: "/api/faltas",
 				pattern: /^\/api\/faltas\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-DwqHpNHj.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-CE_ZwMBE.js'))
 			},
 			{
 				id: "/api/health",
 				pattern: /^\/api\/health\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-Cm0gBrZA.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-CPguxgeW.js'))
 			},
 			{
 				id: "/api/jobs/[id]",
 				pattern: /^\/api\/jobs\/([^/]+?)\/?$/,
 				params: [{"name":"id","optional":false,"rest":false,"chained":false}],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts--QDhRzxl.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-E2aLfSVR.js'))
 			},
 			{
 				id: "/api/moodle/cursos",
 				pattern: /^\/api\/moodle\/cursos\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-B_VfqG0J.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-CXE7euQx.js'))
 			},
 			{
 				id: "/api/moodle/cursos/[id]/alumnos",
 				pattern: /^\/api\/moodle\/cursos\/([^/]+?)\/alumnos\/?$/,
 				params: [{"name":"id","optional":false,"rest":false,"chained":false}],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-CcwtxTMi.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-BxDLN1Dh.js'))
 			},
 			{
 				id: "/api/moodle/cursos/[id]/alumnos/[alumnoId]/notas",
 				pattern: /^\/api\/moodle\/cursos\/([^/]+?)\/alumnos\/([^/]+?)\/notas\/?$/,
 				params: [{"name":"id","optional":false,"rest":false,"chained":false},{"name":"alumnoId","optional":false,"rest":false,"chained":false}],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-C-O2-Uzt.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-dsW5JR7R.js'))
 			},
 			{
 				id: "/api/moodle/status",
 				pattern: /^\/api\/moodle\/status\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-YxWUXF05.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-JmljzbcA.js'))
 			},
 			{
 				id: "/api/observaciones",
 				pattern: /^\/api\/observaciones\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-BNfe6yj8.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-DSHrLU1Q.js'))
 			},
 			{
 				id: "/api/reincorporaciones",
 				pattern: /^\/api\/reincorporaciones\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-BLLyxzxq.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-DoRrHG5c.js'))
 			},
 			{
 				id: "/aula/oral",
@@ -306,7 +308,7 @@ return {
 				pattern: /^\/autorizar\/([^/]+?)\/archivo\/?$/,
 				params: [{"name":"token","optional":false,"rest":false,"chained":false}],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-2mr7Yp74.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-CE--KQAh.js'))
 			},
 			{
 				id: "/cursos",
@@ -397,7 +399,7 @@ return {
 				pattern: /^\/gabinete\/estadisticas\/csv\/?$/,
 				params: [],
 				page: null,
-				endpoint: __memo(() => import('./chunks/_server.ts-DV9Nsop0.js'))
+				endpoint: __memo(() => import('./chunks/_server.ts-CnNcUoLA.js'))
 			},
 			{
 				id: "/gabinete/guia",
@@ -475,6 +477,13 @@ return {
 				params: [{"name":"id","optional":false,"rest":false,"chained":false}],
 				page: { layouts: [0,5,], errors: [1,,], leaf: 47 },
 				endpoint: null
+			},
+			{
+				id: "/institucional/salidas/[id]/archivo/[aut]",
+				pattern: /^\/institucional\/salidas\/([^/]+?)\/archivo\/([^/]+?)\/?$/,
+				params: [{"name":"id","optional":false,"rest":false,"chained":false},{"name":"aut","optional":false,"rest":false,"chained":false}],
+				page: null,
+				endpoint: __memo(() => import('./chunks/_server.ts-OowS37-g.js'))
 			},
 			{
 				id: "/laboratorio/apoyos",
@@ -582,31 +591,45 @@ return {
 				endpoint: null
 			},
 			{
+				id: "/preceptor/familias",
+				pattern: /^\/preceptor\/familias\/?$/,
+				params: [],
+				page: { layouts: [0,7,], errors: [1,,], leaf: 63 },
+				endpoint: null
+			},
+			{
 				id: "/preceptor/legajo/[alumnoId]",
 				pattern: /^\/preceptor\/legajo\/([^/]+?)\/?$/,
 				params: [{"name":"alumnoId","optional":false,"rest":false,"chained":false}],
-				page: { layouts: [0,7,], errors: [1,,], leaf: 63 },
+				page: { layouts: [0,7,], errors: [1,,], leaf: 64 },
+				endpoint: null
+			},
+			{
+				id: "/preceptor/libro",
+				pattern: /^\/preceptor\/libro\/?$/,
+				params: [],
+				page: { layouts: [0,7,], errors: [1,,], leaf: 65 },
 				endpoint: null
 			},
 			{
 				id: "/preceptor/reincorporaciones",
 				pattern: /^\/preceptor\/reincorporaciones\/?$/,
 				params: [],
-				page: { layouts: [0,7,], errors: [1,,], leaf: 64 },
+				page: { layouts: [0,7,], errors: [1,,], leaf: 66 },
 				endpoint: null
 			},
 			{
 				id: "/preceptor/reincorporaciones/nueva",
 				pattern: /^\/preceptor\/reincorporaciones\/nueva\/?$/,
 				params: [],
-				page: { layouts: [0,7,], errors: [1,,], leaf: 65 },
+				page: { layouts: [0,7,], errors: [1,,], leaf: 67 },
 				endpoint: null
 			},
 			{
 				id: "/votar/[token]",
 				pattern: /^\/votar\/([^/]+?)\/?$/,
 				params: [{"name":"token","optional":false,"rest":false,"chained":false}],
-				page: { layouts: [0,], errors: [1,], leaf: 66 },
+				page: { layouts: [0,], errors: [1,], leaf: 68 },
 				endpoint: null
 			}
 		],

@@ -1,1 +1,0 @@
-import{A as e,Q as t,j as n,w as r}from"../chunks/nL315AT-.js";import"../chunks/BUFHfKnN.js";function i(i,a){var o=n();r(t(o),()=>a.children),e(i,o)}export{i as component};

@@ -3,41 +3,19 @@
   import { enhance } from '$app/forms';
   import type { MoodleUser } from '$lib/server/moodle/types';
 
-  let { data, form } = $props();
+  import type { PageProps } from './$types';
+  import { untrack } from 'svelte';
 
-  // Preselect single: comes from legajo/cursos with alumnoId + alumnoNombre
-  const preselectSingle = !!(data.preselect?.alumnoId && data.preselect?.alumnoNombre);
-  // Preselect bulk: comes from cursos/[id] bulk action bar with alumnos array
-  const preselectBulk   = !!(data.preselect?.cursoId && data.preselect?.alumnos?.length);
-
-  let paso = $state((preselectSingle || preselectBulk) ? 3 : 1);
-
+  let { data, form }: PageProps = $props();
+  const inicial = untrack(() => data.preselect);
+  const preseleccion = !!inicial;
+  let paso = $state(inicial ? 3 : 1);
   let cursoSeleccionado = $state<{ id: number; nombre: string } | null>(
-    (preselectSingle && data.preselect?.cursoId) || preselectBulk
-      ? {
-          id:     data.preselect!.cursoId!,
-          nombre: data.preselect!.cursoNombre ??
-            data.cursos.find((c: { id: number; fullname: string }) => c.id === data.preselect!.cursoId)?.fullname ?? ''
-        }
-      : null
+    inicial ? { id: inicial.cursoId, nombre: inicial.cursoNombre } : null
   );
-
-  // Multi-select de alumnos
   let alumnos = $state<{ id: number; fullname: string }[]>([]);
-  let seleccionados = $state<Set<number>>(
-    preselectSingle
-      ? new Set([data.preselect!.alumnoId!])
-      : preselectBulk
-        ? new Set(data.preselect!.alumnos!.map((a: { id: number }) => a.id))
-        : new Set()
-  );
-  let alumnosNombres = $state<Map<number, string>>(
-    preselectSingle
-      ? new Map([[data.preselect!.alumnoId!, data.preselect!.alumnoNombre ?? '']])
-      : preselectBulk
-        ? new Map(data.preselect!.alumnos!.map((a: { id: number; fullname: string }) => [a.id, a.fullname]))
-        : new Map()
-  );
+  let seleccionados = $state(new Set(inicial?.alumnos.map(a => a.id)));
+  let alumnosNombres = $state(new Map(inicial?.alumnos.map(a => [a.id, a.fullname])));
 
   let cargando  = $state(false);
   let busqueda  = $state('');
@@ -47,7 +25,7 @@
   let fechaReincorporacion = $state(hoyCordoba());
   let observaciones        = $state('');
   let documentoUrl         = $state('');
-  let linkedFaltaId        = $state('');
+  let linkedFaltaId        = $state<number>();
 
   async function seleccionarCurso(id: number, nombre: string) {
     cursoSeleccionado = { id, nombre };
@@ -96,16 +74,18 @@
   );
 </script>
 
-<svelte:head><title>Nueva reincorporación — Legajo</title></svelte:head>
+<svelte:head><title>Solicitar reincorporación — Legajo</title></svelte:head>
 
 <div class="space-y-4">
   <div class="flex items-center gap-2">
-    {#if paso > 1 && !preselectSingle && !preselectBulk}
+    {#if paso > 1 && !preseleccion}
       <button onclick={() => { paso = paso - 1; }} class="text-indigo-600 text-sm">←</button>
     {/if}
     <a href="/preceptor/reincorporaciones" class="text-indigo-600 text-sm hover:underline">← Reincorporaciones</a>
-    <h2 class="text-lg font-bold text-gray-900">Nueva reincorporación</h2>
+    <h2 class="text-lg font-bold text-gray-900">Solicitar reincorporación</h2>
   </div>
+
+  <p class="text-sm text-gray-600">La reincorporación queda pendiente hasta que Dirección registre la decisión. Si elegís varios estudiantes, cada solicitud se revisa por separado. Evitá incluir datos personales de terceros en las observaciones.</p>
 
   {#if form?.error}
     <div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{form.error}</div>
@@ -192,7 +172,7 @@
       {:else}
         <p class="text-gray-600">{nombresSeleccionados.slice(0, 3).join(', ')} y {nombresSeleccionados.length - 3} más</p>
       {/if}
-      {#if !preselectSingle && !preselectBulk}
+      {#if !preseleccion}
         <button onclick={() => { paso = 2; }} class="text-xs text-gray-400 hover:underline">← cambiar selección</button>
       {/if}
     </div>
@@ -209,10 +189,10 @@
       <input type="hidden" name="cursoMoodleId" value={cursoSeleccionado?.id ?? ''} />
 
       <div>
-        <label class="form-label">Fecha de reincorporación *</label>
+        <label class="form-label" for="fechaReincorporacion">Fecha de reincorporación *</label>
         <input
           type="date"
-          name="fechaReincorporacion"
+          id="fechaReincorporacion" name="fechaReincorporacion"
           bind:value={fechaReincorporacion}
           max={hoyCordoba()}
           required
@@ -221,9 +201,9 @@
       </div>
 
       <div>
-        <label class="form-label">Observaciones <span class="text-gray-400 font-normal">(opcional)</span></label>
+        <label class="form-label" for="observaciones">Observaciones <span class="text-gray-400 font-normal">(opcional)</span></label>
         <textarea
-          name="observaciones"
+          id="observaciones" name="observaciones"
           bind:value={observaciones}
           rows="3"
           maxlength="3000"
@@ -233,10 +213,10 @@
       </div>
 
       <div>
-        <label class="form-label">URL de documento <span class="text-gray-400 font-normal">(opcional)</span></label>
+        <label class="form-label" for="documentoUrl">URL de documento <span class="text-gray-400 font-normal">(opcional)</span></label>
         <input
           type="url"
-          name="documentoUrl"
+          id="documentoUrl" name="documentoUrl"
           bind:value={documentoUrl}
           class="form-input"
           placeholder="https://..."
@@ -244,13 +224,13 @@
       </div>
 
       <div>
-        <label class="form-label">ID de falta relacionada <span class="text-gray-400 font-normal">(opcional)</span></label>
+        <label class="form-label" for="linkedFaltaId">ID de falta relacionada <span class="text-gray-400 font-normal">(opcional)</span></label>
         <input
           type="number"
-          name="linkedFaltaId"
+          id="linkedFaltaId" name="linkedFaltaId"
           bind:value={linkedFaltaId}
           class="form-input"
-          placeholder="ID de la falta que cierra"
+          placeholder="Número de registro de la falta" min="1"
         />
       </div>
 
@@ -262,9 +242,9 @@
         {#if guardando}
           Guardando...
         {:else if seleccionados.size === 1}
-          Registrar reincorporación
+          Enviar solicitud a Dirección
         {:else}
-          Registrar reincorporación para {seleccionados.size} alumnos
+          Enviar solicitud a Dirección para {seleccionados.size} alumnos
         {/if}
       </button>
     </form>

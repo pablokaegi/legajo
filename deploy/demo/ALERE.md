@@ -50,6 +50,10 @@ Ejecutá las pruebas con datos ficticios en memoria mediante `node --import tsx 
 
 La [revisión documental y el ejemplo de Juan](REVISION-GABINETE.md) acompañan la [hoja de ruta](https://legajo.alere.prod.page/gabinete/guia). Para validar el catálogo, las referencias, el circuito de protección y las fechas usá `node --import tsx --test deploy/demo/guia-gabinete.test.mts`.
 
+### Informes y Preceptoría
+
+La [guía de comunicaciones familiares](FAMILIAS.md) describe los permisos, las firmas del libro disciplinario, las solicitudes de reincorporación, los enlaces de viajes y la preparación individual de mensajes.
+
 ## Qué cambia en cada servidor
 
 - **Legajo** prepara un directorio privado con el build, dependencias, migraciones de la demo y su inicializador. Verifica el arranque en un puerto local antes de reemplazar el proceso web. Si falla ese arranque, conserva la aplicación activa. El nuevo proceso puede demorar unos segundos en aceptar solicitudes. El panel de Blitz muestra el commit de la imagen inicial y los registros muestran las revisiones que tomó después.

@@ -1,15 +1,7 @@
 <script lang="ts">
-  let { data } = $props();
+  import type { PageProps } from './$types';
+  let { data }: PageProps = $props();
 
-  function ext(path: string): string {
-    return path.split('.').pop()?.toLowerCase() ?? '';
-  }
-  function esImagen(p: string): boolean {
-    return ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext(p));
-  }
-  function esPdf(p: string): boolean {
-    return ext(p) === 'pdf';
-  }
   function imprimir() {
     window.print();
   }
@@ -59,7 +51,7 @@
       <p>👤 <strong>Responsable:</strong> {data.salida.responsableNombre}</p>
     </div>
     <p class="text-xs text-gray-500 pt-2">
-      Autorizaciones recibidas: <strong class="text-green-700">{data.recibidas.length}</strong>
+      Documentos recibidos para revisar: <strong class="text-green-700">{data.recibidas.length}</strong>
       {#if data.pendientes.length > 0}
         · Pendientes: <strong class="text-amber-700">{data.pendientes.length}</strong>
       {/if}
@@ -83,6 +75,7 @@
   {:else}
     <div class="space-y-3">
       {#each data.recibidas as aut, i}
+        {@const ruta = '/institucional/salidas/' + data.salida.id + '/archivo/' + aut.id}
         <div class="card space-y-2 {i < data.recibidas.length - 1 ? 'pagina-rotura' : ''}">
           <div class="flex items-start justify-between gap-2">
             <div>
@@ -96,46 +89,19 @@
             </p>
           </div>
 
-          {#if esImagen(aut.documentoPath!)}
-            <img
-              src="/autorizar/{aut.uploadToken}/archivo"
-              alt="Autorización de {aut.alumnoNombre}"
-              class="w-full max-h-[800px] object-contain border border-gray-200 rounded-lg bg-gray-50"
-            />
-          {:else if esPdf(aut.documentoPath!)}
-            <embed
-              src="/autorizar/{aut.uploadToken}/archivo"
-              type="application/pdf"
-              class="w-full h-[800px] border border-gray-200 rounded-lg"
-            />
-            <p class="text-xs text-gray-500 no-print">
-              📎 PDF — <a href="/autorizar/{aut.uploadToken}/archivo" target="_blank" class="text-indigo-600 hover:underline">abrir en nueva pestaña</a>
-            </p>
+          {#if aut.imagen}
+            <img src={ruta} alt="Autorización de {aut.alumnoNombre}" class="w-full max-h-[800px] object-contain border border-gray-200 rounded-lg bg-gray-50" />
           {:else}
-            <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg p-3">
-              <span class="text-2xl">📎</span>
-              <span class="text-sm text-gray-700">Archivo adjunto ({ext(aut.documentoPath!).toUpperCase()})</span>
-              <a
-                href="/autorizar/{aut.uploadToken}/archivo"
-                target="_blank"
-                class="ml-auto text-xs text-indigo-600 hover:underline no-print"
-              >Abrir</a>
-            </div>
+            <p class="text-xs text-gray-600">Documento PDF anexo. Imprimilo por separado.</p>
           {/if}
+          <a href={ruta + '?descargar'} target="_blank" rel="noreferrer" class="text-indigo-700 text-sm no-print">Descargar documento individual</a>
         </div>
       {/each}
     </div>
 
-    <!-- Pie con instrucciones para supervisión (no se imprime) -->
-    <div class="card bg-gray-50 no-print text-xs text-gray-600 space-y-1">
-      <p class="font-semibold text-gray-800">💡 Para enviar a supervisión</p>
-      <p>
-        Apretá <strong>Imprimir / Guardar PDF</strong> y elegí "Guardar como PDF" en el destino.
-        Te queda un único archivo con todas las autorizaciones que podés adjuntar al mail.
-      </p>
-      <p>
-        Para una autorización individual: abrila desde el listado de la salida y guardala desde el navegador.
-      </p>
-    </div>
+    <p class="text-sm text-gray-500 no-print">Archivo reservado para uso institucional. Las fotografías se imprimen con el listado. Descargá e imprimí los PDF individuales por separado.</p>
+  {/if}
+  {#if data.fueraDePadron}
+    <p class="text-sm text-amber-800 no-print">Hay registros fuera de la matrícula actual. No se incluyen en el listado.</p>
   {/if}
 </div>

@@ -13,9 +13,9 @@ export const NuevaAmonestacionSchema = z.object({
     'La fecha no puede ser futura'
   ),
   gravedad: z.enum(['leve', 'mediana', 'grave']),
-  motivo: z.string().min(1, 'El motivo es requerido').max(3000),
+  motivo: z.string().trim().min(1, 'El motivo es requerido').max(3000),
   accionesSugeridas: z.string().max(2000).optional(),
-  cursoMoodleId: z.number().int().positive().optional(),
+  cursoMoodleId: z.number().int().positive(),
   cursoNombre: z.string().max(200).optional()
 });
 
@@ -29,9 +29,9 @@ export const NuevaAmonestacionBulkSchema = z.object({
     'La fecha no puede ser futura'
   ),
   gravedad: z.enum(['leve', 'mediana', 'grave']),
-  motivo: z.string().min(1).max(3000),
+  motivo: z.string().trim().min(1).max(3000),
   accionesSugeridas: z.string().max(2000).optional(),
-  cursoMoodleId: z.number().int().positive().optional(),
+  cursoMoodleId: z.number().int().positive(),
   cursoNombre: z.string().max(200).optional()
 });
 
@@ -81,7 +81,8 @@ export async function crearAmonestacionesBulk(
 export async function listarAmonestaciones(filtros: {
   preceptorId?: number;
   alumnoMoodleId?: number;
-  cursosPermitidos?: number[] | null;
+  cursosPermitidos: number[] | null;
+  cursoMoodleId?: number;
   alumnoQ?: string;  // búsqueda por nombre de alumno (LIKE)
   cursoQ?: string;   // búsqueda por nombre de curso (LIKE)
   gravedad?: string;
@@ -96,6 +97,7 @@ export async function listarAmonestaciones(filtros: {
   const conditions = [];
   if (filtros.preceptorId) conditions.push(eq(amonestaciones.preceptorId, filtros.preceptorId));
   if (filtros.alumnoMoodleId) conditions.push(eq(amonestaciones.alumnoMoodleId, filtros.alumnoMoodleId));
+  if (filtros.cursoMoodleId) conditions.push(eq(amonestaciones.cursoMoodleId, filtros.cursoMoodleId));
   if (filtros.cursosPermitidos) conditions.push(inArray(amonestaciones.cursoMoodleId, filtros.cursosPermitidos));
   if (filtros.alumnoQ) conditions.push(like(amonestaciones.alumnoNombre, `%${filtros.alumnoQ}%`));
   if (filtros.cursoQ) conditions.push(like(amonestaciones.cursoNombre, `%${filtros.cursoQ}%`));

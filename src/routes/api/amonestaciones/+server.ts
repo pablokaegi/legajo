@@ -5,23 +5,25 @@ import {
   NuevaAmonestacionSchema
 } from '$lib/server/services/amonestaciones.js';
 import { alcanceCursos, alcancePreceptoria, puedeGestionarAmonestaciones, puedeVerAmonestaciones } from '$lib/server/services/authz.js';
+import { paginaEscolar, parametroId, registrosEnMatricula, verificarVinculados } from '$lib/server/services/gestionEscolar.js';
 import { verificarAlumnosDelCurso } from '$lib/server/services/cursos.js';
 import { registrarAccion, ipDe } from '$lib/server/services/audit.js';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ url, locals }) => {
+export const GET: RequestHandler = async ({ url, locals, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store' });
   if (!locals.usuario) return json({ error: 'No autorizado' }, { status: 401 });
   if (!(await puedeVerAmonestaciones(locals.usuario.usuarioId))) {
     return json({ error: 'Sin permiso' }, { status: 403 });
   }
 
-  const alumno = url.searchParams.get('alumno') ? Number(url.searchParams.get('alumno')) : undefined;
+  const alumno = parametroId(url, 'alumno');
   const gravedad = url.searchParams.get('gravedad') ?? undefined;
-  const page = url.searchParams.get('page') ? Number(url.searchParams.get('page')) : 1;
+  const page = paginaEscolar(url);
 
   const cursosPermitidos = await alcanceCursos(locals.usuario.usuarioId);
-  const rows = await listarAmonestaciones({ alumnoMoodleId: alumno, gravedad, cursosPermitidos, page });
-  return json(rows);
+  const rows = await listarAmonestaciones({ alumnoMoodleId: alumno, cursoMoodleId: parametroId(url, 'curso'), gravedad, cursosPermitidos, page });
+  return json(await registrosEnMatricula(rows, cursosPermitidos));
 };
 
 export const POST: RequestHandler = async ({ request, locals }) => {
@@ -54,6 +56,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     if (!padron) return json({ error: 'El alumno no pertenece al curso.' }, { status: 400 });
     parsed.data.cursoNombre = padron.cursoNombre;
     parsed.data.alumnoNombre = padron.alumnos[0].alumnoNombre;
+  } else {
+    const [alumno] = await verificarVinculados(locals.usuario.usuarioId, [alumnoMoodleId]);
+    parsed.data.alumnoNombre = alumno.alumnoNombre;
+    parsed.data.cursoNombre = undefined;
   }
   const id = await crearAmonestacion(locals.usuario.usuarioId, parsed.data);
 

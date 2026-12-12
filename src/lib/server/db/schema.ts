@@ -155,8 +155,24 @@ export const amonestaciones = mysqlTable('amonestaciones', {
   idxPreceptor: index('idx_amon_preceptor').on(t.preceptorId)
 }));
 
+// Un asiento por amonestación. Las constancias no duplican motivos ni guardan imágenes de firmas.
+export const firmasLibro = mysqlTable('firmas_libro', {
+  id: bigint('id', { mode: 'number', unsigned: true }).primaryKey().autoincrement(),
+  amonestacionId: bigint('amonestacion_id', { mode: 'number', unsigned: true }).notNull().references(() => amonestaciones.id),
+  parte: varchar('parte', { length: 16 }).notNull(),
+  registradoPor: int('registrado_por').notNull().references(() => usuarios.id),
+  folio: varchar('folio', { length: 60 }),
+  huella: varchar('huella', { length: 64 }).notNull(),
+  creado: timestamp('creado').defaultNow().notNull()
+}, (t) => ({
+  unica: uniqueIndex('uq_firma_asiento_parte').on(t.amonestacionId, t.parte)
+}));
+
 // ─── Reincorporaciones ────────────────────────────────────────────────────────
 export const reincorporaciones = mysqlTable('reincorporaciones', {
+  cursoMoodleId: int('curso_moodle_id'),
+  resolucion: varchar('resolucion', { length: 200 }),
+  autorizadoPor: int('autorizado_por').references(() => usuarios.id),
   id: bigint('id', { mode: 'number', unsigned: true }).primaryKey().autoincrement(),
   alumnoMoodleId: int('alumno_moodle_id').notNull(),
   alumnoNombre: varchar('alumno_nombre', { length: 200 }).notNull(),
@@ -167,11 +183,13 @@ export const reincorporaciones = mysqlTable('reincorporaciones', {
   linkedFaltaId: bigint('linked_falta_id', { mode: 'number', unsigned: true }).references(() => faltas.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').defaultNow().notNull()
 }, (t) => ({
-  idxAlumno: index('idx_reinc_alumno').on(t.alumnoMoodleId)
+  idxAlumno: index('idx_reinc_alumno').on(t.alumnoMoodleId),
+  idxCurso: index('idx_reinc_curso').on(t.cursoMoodleId)
 }));
 
 // ─── Actas ────────────────────────────────────────────────────────────────────
 export const actas = mysqlTable('actas', {
+  cursoMoodleId: int('curso_moodle_id'),
   id: bigint('id', { mode: 'number', unsigned: true }).primaryKey().autoincrement(),
   fecha: date('fecha', { mode: 'string' }).notNull(),
   titulo: varchar('titulo', { length: 300 }).notNull(),
@@ -181,7 +199,7 @@ export const actas = mysqlTable('actas', {
   createdBy: int('created_by').notNull().references(() => usuarios.id),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull()
-});
+}, (t) => ({ idxCurso: index('idx_actas_curso').on(t.cursoMoodleId) }));
 
 // ─── Actas ↔ Asistentes ───────────────────────────────────────────────────────
 export const actasAsistentes = mysqlTable('actas_asistentes', {
@@ -271,6 +289,7 @@ export const efemerides = mysqlTable('efemerides', {
 
 // ─── Salidas / Viajes didácticos ──────────────────────────────────────────────
 export const salidas = mysqlTable('salidas', {
+  cursoMoodleId:       int('curso_moodle_id'),
   id:                  int('id').primaryKey().autoincrement(),
   titulo:              varchar('titulo', { length: 200 }).notNull(),
   fecha:               date('fecha', { mode: 'string' }).notNull(),
@@ -291,6 +310,7 @@ export const salidas = mysqlTable('salidas', {
   updatedAt:           timestamp('updated_at').defaultNow().notNull()
 }, (t) => ({
   idxFecha:  index('idx_salidas_fecha').on(t.fecha),
+  idxCurso:  index('idx_salidas_curso').on(t.cursoMoodleId),
   uqToken:   uniqueIndex('uq_salidas_token').on(t.uploadToken)
 }));
 

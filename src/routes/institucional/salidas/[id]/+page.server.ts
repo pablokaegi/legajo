@@ -1,81 +1,73 @@
-import { z } from 'zod';
-import { exigirGestion, verificarVinculados } from '$lib/server/services/gestionEscolar.js';
-import { redirect, error, fail } from '@sveltejs/kit';
-import {
-  obtenerSalida,
-  editarSalida,
-  listarAutorizacionesDeSalida,
-  crearAutorizacionesDeSalida
-} from '$lib/server/services/salidas.js';
-import { esPreceptorODirectivo } from '$lib/server/services/authz.js';
+import { redirect, fail } from '@sveltejs/kit';
+import { and, eq } from 'drizzle-orm';
+import { db } from '$lib/server/db/index.js';
+import { salidas } from '$lib/server/db/schema.js';
+import { cambioPermitido, identificador } from '$lib/salidas.js';
+import { agregarAutorizaciones, cursosDeSalidas, datosSalida, prepararEntrega, registroSalida, salidaGestion } from '$lib/server/services/salidas.js';
+import { hoyCordoba } from '../../../preceptor/fecha.js';
 import type { PageServerLoad, Actions } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params, url }) => {
-  if (!locals.usuario) throw redirect(303, '/auth');
-  await exigirGestion(locals.usuario.usuarioId);
-  const id = parseInt(params.id, 10);
-  if (isNaN(id)) error(400, 'ID inválido');
-  const salida = await obtenerSalida(id);
-  if (!salida) error(404, 'Salida no encontrada');
-  const autorizaciones = await listarAutorizacionesDeSalida(id);
-  return { salida, autorizaciones, imprimir: url.searchParams.has('imprimir') };
+export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {
+  if (!locals.usuario) redirect(303, '/auth');
+  setHeaders({ 'cache-control': 'private, no-store' });
+  const { salida, ...registro } = await registroSalida(locals.usuario.usuarioId, params.id);
+  const imprimir = url.searchParams.has('imprimir');
+  return { salida, ...registro, imprimir, hoy: hoyCordoba() };
 };
 
 export const actions: Actions = {
   editar: async ({ request, locals, params }) => {
-    if (!locals.usuario) throw redirect(303, '/auth');
-    if (!(await esPreceptorODirectivo(locals.usuario.usuarioId)))
-      error(403, 'No tenés permiso para editar salidas.');
-    const id = parseInt(params.id, 10);
+    if (!locals.usuario) redirect(303, '/auth');
+    const s = await salidaGestion(locals.usuario.usuarioId, params.id);
+    if (!s.cursoMoodleId || s.estado !== 'borrador') return fail(409, { error: 'Solo se pueden editar borradores con curso.' });
+    const campos = datosSalida.safeParse(Object.fromEntries(await request.formData()));
+    if (!campos.success) return fail(400, { error: 'Revisá los datos y la fecha de la salida.' });
+    const [result] = await db.update(salidas).set({ ...campos.data, updatedAt: new Date() })
+      .where(and(eq(salidas.id, s.id), eq(salidas.estado, 'borrador')));
+    if (!result.affectedRows) return fail(409, { error: 'La salida cambió. Actualizá la página.' });
+    redirect(303, '/institucional/salidas/' + s.id);
+  },
+
+  estado: async ({ request, locals, params }) => {
+    if (!locals.usuario) redirect(303, '/auth');
+    const usuario = locals.usuario.usuarioId;
+    const s = await salidaGestion(usuario, params.id);
     const fd = await request.formData();
-    const titulo            = (fd.get('titulo') as string)?.trim();
-    const fecha             = (fd.get('fecha') as string)?.trim();
-    if (!z.string().date().safeParse(fecha).success) return fail(400, { error: 'Fecha inválida.' });
-    if (fd.has('estado') && !['borrador', 'aprobado', 'realizado', 'cancelado'].includes(String(fd.get('estado')))) return fail(400, { error: 'Estado inválido.' });
-    const destino           = (fd.get('destino') as string)?.trim();
-    const responsableNombre = (fd.get('responsableNombre') as string)?.trim();
-    const cursoNombre       = (fd.get('cursoNombre') as string)?.trim();
-    if (!titulo || !fecha || !destino || !responsableNombre || !cursoNombre)
-      return fail(400, { error: 'Completá todos los campos obligatorios' });
-    const cantRaw = parseInt(fd.get('cantidadAlumnos') as string, 10);
-    await editarSalida(id, {
-      titulo, fecha, destino, responsableNombre, cursoNombre,
-      descripcion:     (fd.get('descripcion') as string)?.trim() || null,
-      cantidadAlumnos: isNaN(cantRaw) ? null : cantRaw,
-      costoEstimado:   (fd.get('costoEstimado') as string)?.trim() || null,
-      estado:          (fd.get('estado') as string) || 'borrador',
-      notas:           (fd.get('notas') as string)?.trim() || null
-    });
-    throw redirect(303, `/institucional/salidas/${id}`);
+    const estado = String(fd.get('estado'));
+    if (!s.cursoMoodleId || !cambioPermitido(s.estado, estado) || fd.get('confirmar') !== '1') {
+      return fail(400, { error: 'Confirmá el cambio de estado.' });
+    }
+    if (estado === 'aprobado' && (s.fecha < hoyCordoba() || !(await cursosDeSalidas(usuario)).some(c => c.id === s.cursoMoodleId))) {
+      return fail(409, { error: 'Revisá el curso y la fecha antes de aprobar.' });
+    }
+    const [result] = await db.update(salidas).set({ estado, updatedAt: new Date() })
+      .where(and(eq(salidas.id, s.id), eq(salidas.estado, s.estado)));
+    if (!result.affectedRows) return fail(409, { error: 'La salida cambió. Actualizá la página.' });
+    redirect(303, '/institucional/salidas/' + s.id);
   },
 
   agregarAlumnos: async ({ request, locals, params }) => {
-    if (!locals.usuario) throw redirect(303, '/auth');
-    if (!(await esPreceptorODirectivo(locals.usuario.usuarioId)))
-      error(403, 'No tenés permiso para modificar salidas.');
-    const id = parseInt(params.id, 10);
+    if (!locals.usuario) redirect(303, '/auth');
+    const usuario = locals.usuario.usuarioId;
+    const salida = await salidaGestion(usuario, params.id);
     const fd = await request.formData();
-
-    let alumnos: Array<{ alumnoMoodleId: number; alumnoNombre: string }> = [];
-    try {
-      const raw = String(fd.get('alumnos') ?? '[]');
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return fail(400, { errorAlumnos: 'Datos inválidos' });
-      alumnos = parsed
-        .map((a: { alumnoMoodleId: unknown; alumnoNombre: unknown }) => ({
-          alumnoMoodleId: Number(a.alumnoMoodleId),
-          alumnoNombre:   String(a.alumnoNombre ?? '')
-        }))
-        .filter(a => a.alumnoMoodleId > 0 && a.alumnoNombre.length > 0);
-    } catch {
-      return fail(400, { errorAlumnos: 'Datos inválidos' });
+    const ids = fd.getAll('alumno').map(v => identificador(v) ?? 0);
+    if (!ids.length || ids.length > 500 || ids.includes(0)) return fail(400, { error: 'Elegí alumnos del curso.' });
+    if (!(await agregarAutorizaciones(usuario, salida, [...new Set(ids)]))) {
+      return fail(409, { error: 'La salida debe estar aprobada y vigente.' });
     }
+    redirect(303, '/institucional/salidas/' + salida.id);
+  },
 
-    if (alumnos.length === 0) return fail(400, { errorAlumnos: 'Seleccioná al menos un alumno' });
-
-    const verificados = await verificarVinculados(locals.usuario.usuarioId, alumnos.map(a => a.alumnoMoodleId), Number(fd.get('cursoMoodleId')));
-    if (!Number.isSafeInteger(id) || id < 1 || !(await obtenerSalida(id))) error(404, 'Salida no encontrada');
-    await crearAutorizacionesDeSalida(id, verificados);
-    throw redirect(303, `/institucional/salidas/${id}`);
+  preparar: async ({ request, locals, params }) => {
+    if (!locals.usuario) redirect(303, '/auth');
+    const usuario = locals.usuario.usuarioId;
+    const salida = await salidaGestion(usuario, params.id);
+    const fd = await request.formData();
+    const id = identificador(fd.get('autorizacion'));
+    if (!id) return fail(400, { error: 'Elegí una autorización.' });
+    const token = await prepararEntrega(usuario, salida, id, fd.get('renovar') === '1');
+    if (!token) return fail(409, { error: 'La autorización ya no está disponible. Revisá el estado de la salida.' });
+    return { enlace: { id, token } };
   }
 };

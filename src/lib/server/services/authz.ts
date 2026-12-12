@@ -15,7 +15,10 @@ export async function rolesDe(
     .select({ rol: roles.rol, scope: roles.scope })
     .from(roles)
     .where(eq(roles.usuarioId, usuarioId));
-  return rows.map(r => ({ rol: r.rol as RolNombre, scope: r.scope }));
+  // El alta del rol y la elección de cursos son dos operaciones de administración.
+  // Hasta completar la segunda, el alta por sí sola no habilita gestión institucional.
+  return rows.filter(r => !(r.rol === 'preceptor' && r.scope === 'pendiente'))
+    .map(r => ({ rol: r.rol as RolNombre, scope: r.scope }));
 }
 
 export async function tieneRol(usuarioId: number, rol: RolNombre): Promise<boolean> {

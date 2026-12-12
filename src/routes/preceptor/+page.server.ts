@@ -6,6 +6,7 @@ import { exigirGestion } from '$lib/server/services/gestionEscolar.js';
 import { alcancePreceptoria } from '$lib/server/services/authz.js';
 import { listarCursosPreceptoria, listarAlumnosDeCurso } from '$lib/server/services/cursos.js';
 import { hoyCordoba } from './fecha.js';
+import { intervalo } from '$lib/preceptoria/comunicacion.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
@@ -23,10 +24,9 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   if (disponibles && url.searchParams.has('curso') && !curso) error(403, 'Curso no disponible para preceptoría.');
   const hoy = hoyCordoba();
   const mes = url.searchParams.get('mes') ?? hoy.slice(0, 7);
-  if (!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(mes) || mes > hoy.slice(0, 7)) error(400, 'Mes inválido.');
-  const inicio = mes + '-01';
-  const ultimoDia = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).toISOString().slice(0, 10);
-  const fin = ultimoDia < hoy ? ultimoDia : hoy;
+  const periodo = intervalo(mes, hoy);
+  if (!periodo) error(400, 'Mes inválido.');
+  const { inicio, fin } = periodo;
   const padron = curso ? await listarAlumnosDeCurso(curso.id).catch(() => null) : [];
   const filas = curso && padron?.length ? await db.select({
     id: faltasAlumnos.alumnoMoodleId,

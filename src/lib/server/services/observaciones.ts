@@ -1,4 +1,8 @@
-import { eq, and, desc, sql, like, inArray } from 'drizzle-orm';
+import { eq, and, desc, sql, like, inArray, or } from 'drizzle-orm';
+import { error } from '@sveltejs/kit';
+import { alcanceCursos, esDirectivoOAdmin, esStaff } from './authz.js';
+import { listarAlumnosDeCurso, listarCursos } from './cursos.js';
+import { fechaDeClaseValida } from '../../informes/fecha.js';
 import { z } from 'zod';
 import { db } from '../db/index.js';
 import { observaciones } from '../db/schema.js';
@@ -13,9 +17,7 @@ export const ObservacionSchema = z.object({
   tareaCompleta: z.boolean().optional().nullable(),
   participacion: z.number().int().min(1).max(5).optional().nullable(),
   observacionTexto: z.string().max(500).optional().nullable(),
-  fecha: z.string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato de fecha invalido (YYYY-MM-DD)')
-    .refine((val) => !isNaN(Date.parse(val)), 'Fecha invalida')
+  fecha: z.string().refine(val => fechaDeClaseValida(val), 'Elegí una fecha válida hasta hoy.')
 });
 
 export type ObservacionInput = z.infer<typeof ObservacionSchema>;
@@ -95,36 +97,59 @@ export async function obtenerHistorialUsuario(
     .orderBy(desc(observaciones.fecha));
 }
 
-// usuarioId siempre requerido. Si quien consulta es directivo y quiere ver
-// todo, pasar `omitUsuarioFilter: true` explicitamente.
+// Historial, API y archivos internos comparten el mismo alcance. Filtrar por
+// texto nunca concede permisos ni establece la identidad de un estudiante.
 export async function obtenerHistorialFiltrado(opts: {
   usuarioId: number;
   alumno?: string;
   curso?: string;
   limit?: number;
   offset?: number;
-  omitUsuarioFilter?: boolean;
-  cursosPermitidos?: number[] | null;
 }): Promise<{ observaciones: Observacion[]; total: number }> {
   const { limit = 20, offset = 0 } = opts;
-  if (opts.cursosPermitidos?.length === 0) return { observaciones: [], total: 0 };
+  const [staff, supervision, cursosPermitidos] = await Promise.all([
+    esStaff(opts.usuarioId), esDirectivoOAdmin(opts.usuarioId), alcanceCursos(opts.usuarioId)
+  ]);
+  if (!staff) error(403, 'El historial está reservado al personal de la institución.');
+  if (cursosPermitidos?.length === 0) return { observaciones: [], total: 0 };
 
   const conditions = [];
-  if (!opts.omitUsuarioFilter) {
+  if (!supervision) {
     conditions.push(eq(observaciones.usuarioId, opts.usuarioId));
   }
-  if (opts.cursosPermitidos) conditions.push(inArray(observaciones.cursoMoodleId, opts.cursosPermitidos));
+  if (cursosPermitidos) conditions.push(inArray(observaciones.cursoMoodleId, cursosPermitidos));
   if (opts.alumno) conditions.push(like(observaciones.alumnoNombre, `%${escapeLike(opts.alumno)}%`));
   if (opts.curso) conditions.push(like(observaciones.cursoNombre, `%${escapeLike(opts.curso)}%`));
 
-  const where = conditions.length > 0 ? and(...conditions) : undefined;
+  const conRegistros = await db.selectDistinct({ id: observaciones.cursoMoodleId })
+    .from(observaciones).where(and(...conditions));
+  if (!conRegistros.length) return { observaciones: [], total: 0 };
+  const ids = new Set(conRegistros.map(c => c.id));
+  const cursos = (await listarCursos(true).catch(() => error(503, 'No se pudo verificar el catálogo de Moodle.')))
+    .filter(c => ids.has(c.id));
+  // Comprobar cada par antes de paginar y contar. La matrícula en otra
+  // materia nunca autoriza mostrar una observación de este curso.
+  const reglas = [];
+  const padrones = new Map<number, { nombre: string; alumnos: Map<number, string> }>();
+  for (let i = 0; i < cursos.length; i += 4) {
+    await Promise.all(cursos.slice(i, i + 4).map(async curso => {
+      const filas = await listarAlumnosDeCurso(curso.id).catch(() => error(503, 'No se pudo verificar la matrícula en Moodle.'));
+      const alumnos = new Map(filas.map(a => [a.id, a.fullname]));
+      if (alumnos.size) padrones.set(curso.id, { nombre: curso.displayname || curso.fullname, alumnos });
+    }));
+  }
+  for (const [id, padron] of padrones) {
+    reglas.push(and(eq(observaciones.cursoMoodleId, id), inArray(observaciones.alumnoMoodleId, [...padron.alumnos.keys()])));
+  }
+  if (!reglas.length) return { observaciones: [], total: 0 };
+  const where = and(...conditions, or(...reglas));
 
   const [rows, totalResult] = await Promise.all([
     db
       .select()
       .from(observaciones)
       .where(where)
-      .orderBy(desc(observaciones.fecha))
+      .orderBy(desc(observaciones.fecha), desc(observaciones.id))
       .limit(limit)
       .offset(offset),
     db
@@ -134,7 +159,10 @@ export async function obtenerHistorialFiltrado(opts: {
   ]);
 
   return {
-    observaciones: rows,
+    observaciones: rows.map(obs => {
+      const padron = padrones.get(obs.cursoMoodleId)!;
+      return { ...obs, alumnoNombre: padron.alumnos.get(obs.alumnoMoodleId)!, cursoNombre: padron.nombre };
+    }),
     total: Number(totalResult[0]?.count ?? 0)
   };
 }

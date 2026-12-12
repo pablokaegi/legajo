@@ -1,97 +1,46 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  let { data } = $props();
-
-  const ESTADO_COLOR: Record<string, string> = {
-    borrador:  'bg-gray-100 text-gray-600',
-    aprobado:  'bg-blue-100 text-blue-700',
-    realizado: 'bg-green-100 text-green-700',
-    cancelado: 'bg-red-100 text-red-600'
-  };
-
+  import type { PageProps } from './$types';
+  let { data }: PageProps = $props();
   let busqueda = $state('');
-  let filtroEstado = $state(data.estado ?? '');
-  let listaFiltrada = $state<any[]>(data.lista);
-
-  onMount(() => { listaFiltrada = data.lista; });
-
-  function filtrar() {
-    const q = busqueda.trim().toLowerCase();
-    const e = filtroEstado;
-    listaFiltrada = data.lista.filter((s: any) => {
-      const matchTexto = !q ||
-        (s.titulo ?? '').toLowerCase().includes(q) ||
-        (s.destino ?? '').toLowerCase().includes(q) ||
-        (s.cursoNombre ?? '').toLowerCase().includes(q) ||
-        (s.responsableNombre ?? '').toLowerCase().includes(q);
-      const matchEstado = !e || s.estado === e;
-      return matchTexto && matchEstado;
-    });
-  }
-
-  function setEstado(e: string) { filtroEstado = e; filtrar(); }
-  function limpiar() { busqueda = ''; filtroEstado = ''; listaFiltrada = data.lista; }
+  const estados = [['', 'Todas'], ['borrador', 'Borrador'], ['aprobado', 'Aprobada'], ['realizado', 'Realizada'], ['cancelado', 'Cancelada']];
+  const lista = $derived(data.lista.filter(s => [s.titulo, s.destino, s.cursoNombre, s.responsableNombre]
+    .some(v => v.toLowerCase().includes(busqueda.trim().toLowerCase()))));
 </script>
 
-<svelte:head><title>Salidas Didácticas — Legajo</title></svelte:head>
+<svelte:head><title>Salidas y viajes · Legajo</title></svelte:head>
 
 <div class="space-y-4">
-  <div class="flex items-center justify-between">
-    <h2 class="text-lg font-bold text-gray-900">Salidas Didácticas</h2>
-    <a href="/institucional/salidas/nueva" class="btn-primary text-sm">+ Nueva</a>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <a href="/preceptor" class="text-sm text-indigo-700 hover:underline">← Preceptoría</a>
+      <h2 class="text-xl font-bold">Salidas y viajes</h2>
+    </div>
+    <a href="/institucional/salidas/nueva" class="btn-primary">Nueva salida</a>
   </div>
-
-  <div class="relative">
-    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none">🔍</span>
-    <input type="text" bind:value={busqueda} oninput={filtrar}
-      placeholder="Buscar por destino, curso o docente..."
-      class="form-input pl-9 w-full text-sm" />
-    {#if busqueda}
-      <button onclick={limpiar} class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">✕</button>
-    {/if}
-  </div>
-
-  <div class="flex gap-2 overflow-x-auto pb-1">
-    {#each [['', 'Todas'], ['borrador','Borrador'], ['aprobado','Aprobado'], ['realizado','Realizado'], ['cancelado','Cancelado']] as [val, lbl]}
-      <button onclick={() => setEstado(val)}
-        class="text-xs px-3 py-1.5 rounded-full border whitespace-nowrap transition-colors
-               {filtroEstado === val ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-gray-300 text-gray-600 hover:border-indigo-300'}"
-      >{lbl}</button>
+  <p class="text-sm text-gray-600">Elegí el curso de Moodle. Una vez aprobada la salida, prepará una solicitud por estudiante y revisá qué familias presentaron el documento.</p>
+  <nav aria-label="Estado de la salida" class="flex flex-wrap gap-2">
+    {#each estados as [valor, nombre]}
+      <a href="?estado={valor}" aria-current={data.estado === valor ? 'page' : undefined}
+        class="rounded-full px-3 py-2 text-sm {data.estado === valor ? 'bg-indigo-700 text-white' : 'bg-white border'}">{nombre}</a>
     {/each}
-  </div>
-
-  {#if data.lista.length === 0}
-    <div class="card text-center py-10">
-      <p class="text-3xl mb-2">🚌</p>
-      <p class="text-gray-500 text-sm">No hay salidas didácticas registradas.</p>
-      <a href="/institucional/salidas/nueva" class="mt-3 inline-block text-sm text-indigo-600 hover:underline">Crear la primera</a>
-    </div>
-  {:else if listaFiltrada.length === 0}
-    <div class="card text-center py-8">
-      <p class="text-2xl mb-2">🔍</p>
-      <p class="text-gray-500 text-sm">No hay salidas que coincidan.</p>
-      <button onclick={limpiar} class="mt-2 text-sm text-indigo-600 hover:underline">Ver todas</button>
-    </div>
-  {:else}
-    <div class="space-y-2">
-      {#each listaFiltrada as s}
-        <a href="/institucional/salidas/{s.id}" class="card block hover:border-indigo-300 transition-colors space-y-1">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-semibold text-gray-800">{s.titulo}</p>
-              <p class="text-xs text-gray-500">📍 {s.destino}</p>
-            </div>
-            <div class="flex flex-col items-end gap-1 flex-shrink-0">
-              <span class="text-xs px-2 py-0.5 rounded-full {ESTADO_COLOR[s.estado] ?? 'bg-gray-100 text-gray-600'}">{s.estado}</span>
-              {#if s.documentoPath}
-                <span class="text-xs text-green-600">📎 Doc. subido</span>
-              {/if}
-            </div>
-          </div>
-          <p class="text-xs text-gray-500">📅 {s.fecha} · {s.cursoNombre}</p>
-          <p class="text-xs text-gray-600">👤 {s.responsableNombre}</p>
-        </a>
-      {/each}
-    </div>
+  </nav>
+  {#if data.lista.length}
+    <input type="search" aria-label="Buscar en esta página" bind:value={busqueda} placeholder="Buscar por salida, curso o docente en esta página" class="form-input" />
   {/if}
+  {#each lista as s}
+    <a href="/institucional/salidas/{s.id}" class="card block space-y-1">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <strong>{s.titulo}</strong>
+        <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-800">{estados.find(([valor]) => valor === s.estado)?.[1] ?? s.estado}</span>
+      </div>
+      <p class="text-sm">{s.cursoNombre} · {s.destino} · {s.fecha.split('-').reverse().join('/')}</p>
+      <p class="text-xs text-gray-600">{s.responsableNombre}</p>
+    </a>
+  {:else}
+    <p class="card text-sm text-gray-600">{data.lista.length ? 'Sin resultados en esta página.' : 'Todavía no hay salidas con este filtro.'}</p>
+  {/each}
+  <div class="flex justify-between gap-2 text-sm text-indigo-700">
+    {#if data.page > 1}<a href="?estado={data.estado}&page={data.page - 1}">← Anterior</a>{/if}
+    {#if data.siguiente}<a href="?estado={data.estado}&page={data.page + 1}">Siguiente →</a>{/if}
+  </div>
 </div>

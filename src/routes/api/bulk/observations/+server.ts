@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import { hoyCordoba } from '../../../preceptor/fecha.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '$lib/server/db/index.js';
@@ -20,7 +21,7 @@ const BulkFaltaSchema = z.object({
     alumnoNombre: z.string().min(1).max(200)
   })).min(1).max(1000),
   payload: z.object({
-    fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    fecha: z.string().date().refine(f => f <= hoyCordoba()),
     tipoFalta: z.enum(['ausente', 'retraso', 'salida_anticipada', 'otra']),
     descripcion: z.string().max(2000).optional(),
     cursoMoodleId: z.number().int().positive(),
@@ -36,9 +37,9 @@ const BulkAmonestacionSchema = z.object({
     alumnoNombre: z.string().min(1).max(200)
   })).min(1).max(1000),
   payload: z.object({
-    fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    fecha: z.string().date().refine(f => f <= hoyCordoba()),
     gravedad: z.enum(['leve', 'mediana', 'grave']),
-    motivo: z.string().min(1).max(3000),
+    motivo: z.string().trim().min(1).max(3000),
     accionesSugeridas: z.string().max(2000).optional(),
     cursoMoodleId: z.number().int().positive(),
     cursoNombre: z.string().max(200).optional()

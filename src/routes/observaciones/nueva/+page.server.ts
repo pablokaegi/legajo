@@ -7,7 +7,8 @@ import {
 import { cursosVisiblesPara, puedeCrearObservacion, puedeVerCurso } from '$lib/server/services/authz.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ url, locals }) => {
+export const load: PageServerLoad = async ({ url, locals, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store' });
   if (!locals.usuario) throw redirect(303, '/auth');
 
   if (!(await puedeCrearObservacion(locals.usuario.usuarioId))) {
@@ -42,6 +43,9 @@ export const actions: Actions = {
       return fail(401, { error: 'No autorizado' });
     }
 
+    if (!(await puedeCrearObservacion(locals.usuario.usuarioId))) {
+      return fail(403, { error: 'Sin permiso para registrar observaciones.' });
+    }
     const formData = await request.formData();
 
     // Parsear alumnos (bulk: JSON array)

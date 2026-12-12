@@ -1,5 +1,5 @@
 import { hoyCordoba } from '../../../routes/preceptor/fecha.js';
-import { and, desc, eq, inArray, like, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db/index.js';
 import { faltas, faltasAlumnos } from '../db/schema.js';
@@ -62,7 +62,8 @@ export async function crearFalta(
 export async function listarFaltas(filtros: {
   preceptorId?: number;
   cursoMoodleId?: number;
-  cursosPermitidos?: number[] | null;
+  cursosPermitidos: number[] | null;
+  cursosInternos?: number[] | null;
   alumnoMoodleId?: number;
   cursoQ?: string;   // búsqueda por nombre de curso (LIKE)
   alumnoQ?: string;  // búsqueda por nombre de alumno en faltas_alumnos (LIKE)
@@ -78,17 +79,20 @@ export async function listarFaltas(filtros: {
   if (filtros.preceptorId) conditions.push(eq(faltas.preceptorId, filtros.preceptorId));
   if (filtros.cursoMoodleId) conditions.push(eq(faltas.cursoMoodleId, filtros.cursoMoodleId));
   if (filtros.cursosPermitidos) conditions.push(inArray(faltas.cursoMoodleId, filtros.cursosPermitidos));
+  if (filtros.cursosInternos !== null) {
+    const publica = eq(faltas.visibilidad, 'publica');
+    conditions.push(filtros.cursosInternos?.length ? or(publica, inArray(faltas.cursoMoodleId, filtros.cursosInternos)) : publica);
+  }
   if (filtros.cursoQ) conditions.push(like(faltas.cursoNombre, `%${filtros.cursoQ}%`));
 
-  // Filtro por nombre de alumno: buscar en faltas_alumnos y obtener los falta IDs
-  if (filtros.alumnoQ) {
-    const matches = await db
-      .selectDistinct({ faltaId: faltasAlumnos.faltaId })
-      .from(faltasAlumnos)
-      .where(like(faltasAlumnos.alumnoNombre, `%${filtros.alumnoQ}%`));
-    const ids = matches.map((r) => r.faltaId);
-    if (ids.length === 0) return [];
-    conditions.push(inArray(faltas.id, ids));
+  // Filtrar antes de paginar. Si se indican ambos, deben coincidir en la misma fila.
+  if (filtros.alumnoQ || filtros.alumnoMoodleId) {
+    const seleccion = db.select({ faltaId: faltasAlumnos.faltaId }).from(faltasAlumnos)
+      .where(and(
+        filtros.alumnoQ ? like(faltasAlumnos.alumnoNombre, `%${filtros.alumnoQ}%`) : undefined,
+        filtros.alumnoMoodleId ? eq(faltasAlumnos.alumnoMoodleId, filtros.alumnoMoodleId) : undefined
+      ));
+    conditions.push(inArray(faltas.id, seleccion));
   }
 
   let query = db
@@ -102,19 +106,14 @@ export async function listarFaltas(filtros: {
     query = query.where(and(...conditions)) as typeof query;
   }
 
-  const rows = await query;
+  return await query;
+}
 
-  // Filtro legacy por alumnoMoodleId
-  if (filtros.alumnoMoodleId) {
-    const alumnoFaltas = await db
-      .select({ faltaId: faltasAlumnos.faltaId })
-      .from(faltasAlumnos)
-      .where(eq(faltasAlumnos.alumnoMoodleId, filtros.alumnoMoodleId));
-    const ids = new Set(alumnoFaltas.map((f) => f.faltaId));
-    return rows.filter((r) => ids.has(r.id));
-  }
-
-  return rows;
+export async function confirmarFalta(id: number, cursoMoodleId: number) {
+  const [resultado] = await db.update(faltas)
+    .set({ estado: 'confirmada', updatedAt: new Date() })
+    .where(and(eq(faltas.id, id), eq(faltas.cursoMoodleId, cursoMoodleId), eq(faltas.estado, 'registrada')));
+  return resultado.affectedRows === 1;
 }
 
 export async function listarFaltasConAlumnos(filtros: Parameters<typeof listarFaltas>[0]) {

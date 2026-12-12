@@ -16,9 +16,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const [verTodas, cursosPermitidos] = await Promise.all([esDirectivoOAdmin(usuarioId), alcancePreceptoria(usuarioId)]);
   const curso = url.searchParams.has('curso') ? Number(url.searchParams.get('curso')) : undefined;
   const [alumno] = await verificarVinculados(usuarioId, [alumnoMoodleId], curso);
+  if (!curso && cursosPermitidos !== null) error(400, 'Seleccioná un curso desde Preceptoría.');
+  const cursosFicha = curso ? [curso] : cursosPermitidos;
   const [legajo, agrupamientos] = await Promise.all([
-    obtenerLegajoAlumno(alumnoMoodleId, { usuarioId, verTodas, cursosPermitidos }),
-    obtenerHistorialAgrupamientosDeAlumno(alumnoMoodleId, cursosPermitidos).catch(() => [])
+    obtenerLegajoAlumno(alumnoMoodleId, { usuarioId, verTodas, cursosPermitidos: cursosFicha }),
+    obtenerHistorialAgrupamientosDeAlumno(alumnoMoodleId, cursosFicha).catch(() => [])
   ]);
   return { legajo: { ...legajo, alumnoNombre: alumno.alumnoNombre }, agrupamientos, curso };
 };

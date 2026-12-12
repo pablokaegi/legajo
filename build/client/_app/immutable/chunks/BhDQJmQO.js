@@ -1,0 +1,2 @@
+function e(e){return typeof e==`string`&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(e)}function t(t,n){if(!e(n))return``;let r=new URL(`/autorizar/entrega`,t);return r.hash=n,`La escuela solicita la autorización firmada para una salida educativa. Este enlace es personal y acepta una única entrega. No lo reenvíes.
+`+r.href}export{e as n,t};

@@ -1,23 +1,15 @@
-import { exigirGestion } from '$lib/server/services/gestionEscolar.js';
-import { redirect, error } from '@sveltejs/kit';
-import {
-  obtenerSalida,
-  listarAutorizacionesDeSalida
-} from '$lib/server/services/salidas.js';
+import { redirect } from '@sveltejs/kit';
+import { registroSalida } from '$lib/server/services/salidas.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params }) => {
-  if (!locals.usuario) throw redirect(303, '/auth');
-  await exigirGestion(locals.usuario.usuarioId);
-  const id = parseInt(params.id, 10);
-  if (isNaN(id)) error(400, 'ID inválido');
-
-  const salida = await obtenerSalida(id);
-  if (!salida) error(404, 'Salida no encontrada');
-
-  const todas = await listarAutorizacionesDeSalida(id);
-  const recibidas  = todas.filter((a) => a.documentoPath);
-  const pendientes = todas.filter((a) => !a.documentoPath);
-
-  return { salida, recibidas, pendientes };
+export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
+  if (!locals.usuario) redirect(303, '/auth');
+  setHeaders({ 'cache-control': 'private, no-store' });
+  const { salida, autorizaciones, fueraDePadron } = await registroSalida(locals.usuario.usuarioId, params.id);
+  const { id, titulo, cursoNombre, responsableNombre, destino, fecha } = salida;
+  return {
+    salida: { id, titulo, cursoNombre, responsableNombre, destino, fecha },
+    recibidas: autorizaciones.filter(a => a.recibido), pendientes: autorizaciones.filter(a => !a.recibido),
+    fueraDePadron
+  };
 };

@@ -45,9 +45,7 @@
     }
     if (seleccionados.size === 1) {
       const id = [...seleccionados][0];
-      const alumno = data.alumnos.find(a => a.id === id);
-      const nombre = encodeURIComponent(alumno?.fullname ?? '');
-      return `${base}?cursoId=${data.cursoId}&alumnoId=${id}&alumnoNombre=${nombre}`;
+      return `${base}?cursoId=${data.cursoId}&alumnoId=${id}`;
     }
     return `${base}?cursoId=${data.cursoId}&alumnos=${ids}`;
   }

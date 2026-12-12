@@ -14,7 +14,7 @@
 </script>
 
 <div class="space-y-4">
-  <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
+  <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto print:hidden">
     <nav class="flex flex-wrap">
       {#each tabs as tab}
         <a

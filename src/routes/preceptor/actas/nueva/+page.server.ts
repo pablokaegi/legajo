@@ -1,17 +1,13 @@
-import { exigirGestion, verificarVinculados } from '$lib/server/services/gestionEscolar.js';
-import { alcancePreceptoria } from '$lib/server/services/authz.js';
-import { redirect, fail } from '@sveltejs/kit';
+import { exigirGestion, cursosGestion } from '$lib/server/services/gestionEscolar.js';
+import { redirect, fail, isHttpError } from '@sveltejs/kit';
 import { crearActa, NuevaActaSchema } from '$lib/server/services/actas.js';
 import { registrarAccion, ipDe } from '$lib/server/services/audit.js';
 import type { PageServerLoad, Actions } from './$types';
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store' });
   if (!locals.usuario) throw redirect(303, '/auth');
-  await exigirGestion(locals.usuario.usuarioId);
-  const { listarCursosPreceptoria } = await import('$lib/server/services/cursos.js');
-  const alcance = await alcancePreceptoria(locals.usuario.usuarioId);
-  const cursos = (await listarCursosPreceptoria().catch(() => [])).filter(c => !alcance || alcance.includes(c.id));
-  return { cursos };
+  return cursosGestion(locals.usuario.usuarioId);
 };
 
 export const actions: Actions = {
@@ -22,13 +18,14 @@ export const actions: Actions = {
 
     const tareasRaw = form.get('tareas')?.toString() ?? '[]';
     let tareas: { descripcion: string; responsableId?: number; dueDate?: string }[] = [];
-    try { tareas = JSON.parse(tareasRaw); } catch { /* ignorar */ }
+    try { tareas = JSON.parse(tareasRaw); } catch { return fail(400, { error: 'Datos de acta inválidos.' }); }
 
     const asistentesRaw = form.get('asistentes')?.toString() ?? '[]';
     let asistentes: { usuarioId: number; rol?: string }[] = [];
-    try { asistentes = JSON.parse(asistentesRaw); } catch { /* ignorar */ }
+    try { asistentes = JSON.parse(asistentesRaw); } catch { return fail(400, { error: 'Datos de acta inválidos.' }); }
 
     const input = {
+      cursoMoodleId: form.get('cursoMoodleId') ? Number(form.get('cursoMoodleId')) : undefined,
       fecha: form.get('fecha')?.toString() ?? '',
       titulo: form.get('titulo')?.toString() ?? '',
       resumen: form.get('resumen')?.toString() ?? '',
@@ -36,7 +33,7 @@ export const actions: Actions = {
       tareas,
       asistentes,
       alumnos: (() => {
-        try { return JSON.parse(form.get('alumnos')?.toString() ?? '[]'); } catch { return []; }
+        try { return JSON.parse(form.get('alumnos')?.toString() ?? '[]'); } catch { return null; }
       })()
     };
 
@@ -49,7 +46,6 @@ export const actions: Actions = {
     if (parsed.data.asistentes.length || parsed.data.tareas.some(t => t.responsableId)) {
       return fail(400, { error: 'Seleccioná únicamente las opciones disponibles en el formulario.' });
     }
-    parsed.data.alumnos = await verificarVinculados(locals.usuario.usuarioId, parsed.data.alumnos.map(a => a.alumnoMoodleId));
     let id: number;
     try {
       id = await crearActa(locals.usuario.usuarioId, parsed.data);
@@ -60,7 +56,8 @@ export const actions: Actions = {
         idDestino: id,
         ip: ipDe(request)
       });
-    } catch {
+    } catch (err) {
+      if (isHttpError(err)) return fail(err.status, { error: err.body.message });
       return fail(500, { error: 'No se pudo guardar. Revisá el listado antes de reintentar.' });
     }
 

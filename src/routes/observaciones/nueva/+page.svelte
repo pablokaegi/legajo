@@ -1,5 +1,6 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import { hoyDeClase } from '$lib/informes/fecha.js';
   import type { MoodleUser } from '$lib/server/moodle/types';
 
   let { data, form } = $props();
@@ -49,7 +50,7 @@
   let tareaCompleta = $state(true);
   let participacion = $state(3);
   let observacionTexto = $state('');
-  let fecha = $state(new Date().toISOString().split('T')[0]);
+  let fecha = $state(hoyDeClase());
   let guardando = $state(false);
 
   // ─── Cargar alumnos al seleccionar curso ────────────────────────────────────
@@ -373,7 +374,8 @@
           placeholder="Ej: No trajo el permiso firmado para el viaje de estudios..."
           class="form-input resize-none"
         ></textarea>
-        <p class="text-xs text-gray-400 text-right">{observacionTexto.length}/500</p>
+        <p class="text-xs text-gray-600">Nota interna · {observacionTexto.length}/500</p>
+        <p class="text-xs text-gray-600">En Historial podés preparar un mensaje distinto para cada familia. Esta nota queda fuera del mensaje.</p>
       </div>
 
       <!-- Fecha -->
@@ -384,7 +386,7 @@
           type="date"
           name="fecha"
           bind:value={fecha}
-          max={new Date().toISOString().split('T')[0]}
+            max={hoyDeClase()}
           class="form-input"
         />
       </div>

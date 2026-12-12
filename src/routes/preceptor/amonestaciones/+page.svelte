@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  let { data } = $props();
+  import type { PageProps } from './$types';
+  let { data }: PageProps = $props();
 
   const GRAVEDAD_COLOR: Record<string, string> = {
     leve:    'bg-yellow-100 text-yellow-700',
@@ -9,38 +9,23 @@
   };
 
   let busqueda = $state('');
-  let filtroGravedad = $state('');
-  let listaFiltrada = $state<any[]>(data.lista);
-
-  onMount(() => {
-    listaFiltrada = data.lista;
-  });
-
-  function filtrar() {
+  const filtroGravedad = $derived(data.gravedad ?? '');
+  const listaFiltrada = $derived.by(() => {
     const q = busqueda.trim().toLowerCase();
-    const g = filtroGravedad;
-    listaFiltrada = data.lista.filter((a: any) => {
-      const matchTexto = !q ||
-        (a.alumnoNombre ?? '').toLowerCase().includes(q) ||
-        (a.cursoNombre ?? '').toLowerCase().includes(q);
-      const matchGravedad = !g || a.gravedad === g;
-      return matchTexto && matchGravedad;
-    });
-  }
-
-  function setGravedad(g: string) {
-    filtroGravedad = g;
-    filtrar();
-  }
+    if (!q) return data.lista;
+    return data.lista.filter(a => a.alumnoNombre.toLowerCase().includes(q) ||
+      a.cursoNombre?.toLowerCase().includes(q));
+  });
 
   function limpiar() {
     busqueda = '';
-    filtroGravedad = '';
-    listaFiltrada = data.lista;
   }
 
   function buildPageUrl(p: number) {
     const params = new URLSearchParams();
+    if (filtroGravedad) params.set('gravedad', filtroGravedad);
+    if (data.alumnoQ) params.set('alumno', data.alumnoQ);
+    if (data.cursoQ) params.set('curso', data.cursoQ);
     if (p > 1) params.set('page', String(p));
     return `?${params.toString()}`;
   }
@@ -60,8 +45,7 @@
     <input
       type="text"
       bind:value={busqueda}
-      oninput={filtrar}
-      placeholder="Buscar por alumno o curso..."
+      placeholder="Buscar en esta página por alumno o curso"
       class="form-input pl-9 w-full text-sm"
     />
     {#if busqueda}
@@ -75,11 +59,11 @@
   <!-- Filtro gravedad -->
   <div class="flex gap-2 overflow-x-auto pb-1">
     {#each [['', 'Todas'], ['leve', 'Leve'], ['mediana', 'Mediana'], ['grave', 'Grave']] as [val, lbl]}
-      <button
-        onclick={() => setGravedad(val)}
+      <a
+        href={val ? "?gravedad=" + val : "/preceptor/amonestaciones"}
         class="text-xs px-3 py-1.5 rounded-full border whitespace-nowrap transition-colors
                {filtroGravedad === val ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-gray-300 text-gray-600 hover:border-indigo-300'}"
-      >{lbl}</button>
+      >{lbl}</a>
     {/each}
   </div>
 
@@ -109,16 +93,21 @@
           </div>
           {#if amon.cursoNombre}<p class="text-xs text-gray-500">{amon.cursoNombre}</p>{/if}
           <p class="text-xs text-gray-600 line-clamp-2">{amon.motivo}</p>
-          <p class="text-xs text-gray-400">📅 {amon.fecha}</p>
+          <p class="text-xs text-gray-500">📅 {amon.fecha}</p>
+          {#if amon.cursoMoodleId}
+            <a class="inline-block py-2 text-sm font-medium underline" href="/preceptor/libro?curso={amon.cursoMoodleId}&alumno={amon.alumnoMoodleId}">Abrir libro disciplinario</a>
+          {/if}
         </div>
       {/each}
     </div>
+  {/if}
+  {#if data.page > 1 || data.hayMas}
     <div class="flex gap-2 justify-center pt-2">
       {#if data.page > 1}
         <a href={buildPageUrl(data.page - 1)} class="text-sm text-indigo-600 hover:underline">← Anterior</a>
       {/if}
       <span class="text-sm text-gray-500">Página {data.page}</span>
-      {#if data.lista.length === 20}
+      {#if data.hayMas}
         <a href={buildPageUrl(data.page + 1)} class="text-sm text-indigo-600 hover:underline">Siguiente →</a>
       {/if}
     </div>

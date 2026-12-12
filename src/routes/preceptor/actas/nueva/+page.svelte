@@ -1,26 +1,29 @@
 <script lang="ts">
   import { hoyCordoba } from '../../fecha.js';
   import { enhance } from '$app/forms';
-  import type { MoodleUser } from '$lib/server/moodle/types';
+  import type { PageProps } from './$types';
 
-  let { data, form } = $props();
+  let { data, form }: PageProps = $props();
 
   let guardando  = $state(false);
   let fecha      = $state(hoyCordoba());
   let tareas     = $state<{ descripcion: string; dueDate: string }[]>([]);
 
   // Alumnos vinculados (opcional)
-  let mostrarAlumnos   = $state(false);
   let cursoElegido     = $state<{ id: number; nombre: string } | null>(null);
   let alumnosCurso     = $state<{ id: number; fullname: string }[]>([]);
   let alumnosVinculados = $state<Map<number, string>>(new Map());
   let cargandoAlumnos  = $state(false);
   let busquedaAlumno   = $state('');
 
-  async function cargarAlumnosCurso(id: number, nombre: string) {
-    cursoElegido = { id, nombre };
-    cargandoAlumnos = true;
+  async function cargarAlumnosCurso(id: number) {
+    const curso = data.cursos.find(c => c.id === id);
+    cursoElegido = null;
+    alumnosVinculados = new Map();
     alumnosCurso = [];
+    if (!curso) return;
+    cursoElegido = { id: curso.id, nombre: curso.displayname || curso.fullname };
+    cargandoAlumnos = true;
     busquedaAlumno = '';
     try {
       const res  = await fetch(`/api/moodle/cursos/${id}/alumnos`);
@@ -121,74 +124,38 @@
       {/each}
     </div>
 
-    <!-- Alumnos vinculados (opcional) -->
-    <div class="border border-gray-200 rounded-xl overflow-hidden">
-      <button type="button"
-        onclick={() => { mostrarAlumnos = !mostrarAlumnos; }}
-        class="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 transition-colors">
-        <span>👥 Alumnos vinculados al acta
-          {#if alumnosVinculados.size > 0}
-            <span class="ml-1 text-xs bg-indigo-600 text-white px-1.5 py-0.5 rounded-full">{alumnosVinculados.size}</span>
-          {/if}
-        </span>
-        <span class="text-gray-400">{mostrarAlumnos ? '▲' : '▼'}</span>
-      </button>
-
-      {#if mostrarAlumnos}
-        <div class="p-4 space-y-3">
-          <p class="text-xs text-gray-500">Opcional. Asociá alumnos de Moodle a esta acta.</p>
-
-          {#if !cursoElegido}
-            <!-- Seleccionar curso -->
-            {#if data.cursos.length === 0}
-              <p class="text-xs text-gray-400">No hay cursos disponibles.</p>
-            {:else}
-              <div class="space-y-1.5 max-h-48 overflow-y-auto">
-                {#each data.cursos as curso}
-                  <button type="button"
-                    onclick={() => cargarAlumnosCurso(curso.id, curso.displayname || curso.fullname)}
-                    disabled={cargandoAlumnos}
-                    class="w-full text-left px-3 py-2 rounded-lg border border-gray-200 text-sm hover:border-indigo-300 transition-colors {cargandoAlumnos ? 'opacity-50' : ''}">
-                    <span class="font-medium text-gray-800">{curso.displayname || curso.fullname}</span>
-                    <span class="ml-2 text-xs text-gray-400">{curso.shortname}</span>
-                  </button>
-                {/each}
-              </div>
-              {#if cargandoAlumnos}
-                <p class="text-xs text-gray-500 animate-pulse text-center">Cargando...</p>
-              {/if}
-            {/if}
+    <section class="card space-y-3">
+      <label class="form-label" for="curso-acta">Curso del acta</label>
+      <select class="form-input" id="curso-acta" disabled={cargandoAlumnos}
+        required={!data.institucional} onchange={e => cargarAlumnosCurso(Number(e.currentTarget.value))}>
+        <option value="">{data.institucional ? 'Acta institucional sin estudiantes vinculados' : 'Elegí un curso'}</option>
+        {#each data.cursos as curso}
+          <option value={curso.id}>{curso.displayname || curso.fullname}</option>
+        {/each}
+      </select>
+      <input type="hidden" name="cursoMoodleId" value={cursoElegido?.id ?? ''} />
+      {#if cargandoAlumnos}
+        <p role="status" class="text-sm">Consultando matrícula…</p>
+      {:else if cursoElegido}
+        <p class="text-sm text-gray-600">Podés vincular estudiantes del curso. Al cambiar de curso se borra la selección.</p>
+        <input type="search" bind:value={busquedaAlumno} placeholder="Buscar estudiante" class="form-input text-sm" aria-label="Buscar estudiante"/>
+        <div class="space-y-1.5 max-h-48 overflow-y-auto">
+          {#each alumnosFiltrados as alumno}
+            <button type="button" onclick={() => toggleAlumno(alumno)}
+              aria-pressed={alumnosVinculados.has(alumno.id)}
+              class="w-full text-left px-3 py-2 rounded-lg border text-sm flex items-center gap-2 transition-colors
+              {alumnosVinculados.has(alumno.id) ? 'border-indigo-400 bg-indigo-50' : 'border-gray-200 hover:border-indigo-200'}">
+              {alumnosVinculados.has(alumno.id) ? '✓' : '○'} {alumno.fullname}
+            </button>
           {:else}
-            <!-- Alumnos del curso elegido -->
-            <div class="flex items-center justify-between text-xs text-gray-600 mb-1">
-              <span class="font-medium">{cursoElegido.nombre}</span>
-              <button type="button" onclick={() => { cursoElegido = null; alumnosCurso = []; }}
-                class="text-gray-400 hover:text-gray-600">cambiar curso</button>
-            </div>
-            <input type="text" bind:value={busquedaAlumno}
-              placeholder="Buscar alumno..." class="form-input text-sm w-full" />
-            <div class="space-y-1.5 max-h-48 overflow-y-auto">
-              {#each alumnosFiltrados as alumno}
-                <button type="button" onclick={() => toggleAlumno(alumno)}
-                  class="w-full text-left px-3 py-2 rounded-lg border text-sm flex items-center gap-2 transition-colors
-                         {alumnosVinculados.has(alumno.id) ? 'border-indigo-400 bg-indigo-50' : 'border-gray-200 hover:border-indigo-200'}">
-                  <span class="w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center text-xs
-                               {alumnosVinculados.has(alumno.id) ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-gray-300'}">
-                    {#if alumnosVinculados.has(alumno.id)}✓{/if}
-                  </span>
-                  {alumno.fullname}
-                </button>
-              {/each}
-            </div>
-            {#if alumnosVinculados.size > 0}
-              <p class="text-xs text-indigo-600 font-medium">{alumnosVinculados.size} alumno/s vinculado/s</p>
-            {/if}
-          {/if}
+            <p class="text-sm text-gray-500">No hay coincidencias.</p>
+          {/each}
         </div>
+        <p class="text-xs font-medium">Estudiantes vinculados · {alumnosVinculados.size}</p>
       {/if}
-    </div>
+    </section>
 
-    <button type="submit" class="btn-primary w-full" disabled={guardando}>
+    <button type="submit" class="btn-primary w-full" disabled={guardando || cargandoAlumnos || (!data.institucional && !cursoElegido)}>
       {guardando ? 'Guardando...' : 'Crear acta'}
     </button>
   </form>

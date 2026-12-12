@@ -56,6 +56,15 @@
     </div>
   </div>
 
+  {#if data.curso}
+    {@const ficha = '?curso=' + data.curso + '&alumno=' + legajo.alumnoMoodleId}
+    <nav aria-label="Gestiones del estudiante" class="flex flex-wrap gap-2 print:hidden">
+      <a href={'/preceptor/familias' + ficha} class="px-3 py-3 bg-emerald-800 text-white text-sm font-semibold rounded-lg">Informe para la familia</a>
+      <a href={'/preceptor/libro' + ficha} class="btn-secondary text-sm">Libro y firmas</a>
+      <a href={'/preceptor/reincorporaciones/nueva?cursoId=' + data.curso + '&alumnoId=' + legajo.alumnoMoodleId} class="btn-secondary text-sm">Reincorporación</a>
+    </nav>
+  {/if}
+
   <!-- Resumen rápido -->
   <div class="grid grid-cols-4 gap-2">
     <div class="bg-blue-50 rounded-xl p-3 text-center">
@@ -172,7 +181,7 @@
         <p class="text-2xl mb-2">⚠️</p>
         <p class="text-gray-500 text-sm">Sin amonestaciones registradas.</p>
         <a
-          href="/preceptor/amonestaciones/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}{parametroCurso}"
+          href="/preceptor/amonestaciones/nueva?alumnoId={legajo.alumnoMoodleId}{parametroCurso}"
           class="mt-2 inline-block text-sm text-indigo-600 hover:underline"
         >Registrar amonestación</a>
       </div>
@@ -303,7 +312,7 @@
         class="text-xs px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition-colors"
       >📅 Falta</a>
       <a
-        href="/preceptor/amonestaciones/nueva?alumnoId={legajo.alumnoMoodleId}&alumnoNombre={encodeURIComponent(legajo.alumnoNombre)}{parametroCurso}"
+        href="/preceptor/amonestaciones/nueva?alumnoId={legajo.alumnoMoodleId}{parametroCurso}"
         class="text-xs px-3 py-1.5 rounded-lg bg-orange-50 text-orange-700 hover:bg-orange-100 transition-colors"
       >⚠️ Amonestación</a>
       <a

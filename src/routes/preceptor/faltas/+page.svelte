@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PageProps } from './$types';
-  let { data }: PageProps = $props();
+  import { enhance } from '$app/forms';
+  let { data, form }: PageProps = $props();
 
   const TIPO_LABEL: Record<string, string> = {
     ausente: 'Ausente', retraso: 'Retraso',
@@ -42,6 +43,9 @@
     <a href="/preceptor/faltas/nueva" class="btn-primary text-sm">+ Nueva falta</a>
   </div>
 
+  <p class="text-sm text-gray-600">Solo se incluyen en los informes familiares las faltas públicas que hayan sido confirmadas. Confirmar un registro nunca cambia su visibilidad.</p>
+  {#if form?.error}<p role="alert" class="text-sm text-red-700">{form.error}</p>{/if}
+  {#if form?.ok}<p role="status" class="text-sm text-green-800">{form.ok}</p>{/if}
   <!-- Buscador -->
   <div class="relative">
     <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none">🔍</span>
@@ -88,16 +92,24 @@
           {/if}
           <p class="text-xs text-gray-500">📅 {falta.fecha} · {falta.visibilidad === 'interna' ? '🔒 Interna' : '🌐 Pública'}</p>
           {#if falta.descripcion}<p class="text-xs text-gray-600 truncate">{falta.descripcion}</p>{/if}
-          <span class="text-xs text-gray-400">Estado: {falta.estado}</span>
+          <p class="text-sm text-gray-700">Registro #{falta.id} · {falta.estado}</p>
+          {#if falta.estado === 'registrada' && falta.vigente}
+            <form method="POST" action="?/confirmar" use:enhance>
+              <input type="hidden" name="id" value={falta.id} />
+              <button type="submit" class="btn-primary text-sm">Confirmar {falta.visibilidad === 'publica' ? 'falta pública' : 'falta interna'} · {falta.alumnos.length} {falta.alumnos.length === 1 ? 'estudiante' : 'estudiantes'}</button>
+            </form>
+          {/if}
         </div>
       {/each}
     </div>
+  {/if}
+  {#if data.page > 1 || data.hayMas}
     <div class="flex gap-2 justify-center pt-2">
       {#if data.page > 1}
         <a href={buildPageUrl(data.page - 1)} class="text-sm text-indigo-600 hover:underline">← Anterior</a>
       {/if}
       <span class="text-sm text-gray-500">Página {data.page}</span>
-      {#if data.lista.length === 20}
+      {#if data.hayMas}
         <a href={buildPageUrl(data.page + 1)} class="text-sm text-indigo-600 hover:underline">Siguiente →</a>
       {/if}
     </div>

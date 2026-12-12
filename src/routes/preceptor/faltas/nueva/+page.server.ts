@@ -1,58 +1,22 @@
-import { exigirGestion } from '$lib/server/services/gestionEscolar.js';
+import { exigirGestion, preseleccionGestion } from '$lib/server/services/gestionEscolar.js';
 import { redirect, fail } from '@sveltejs/kit';
-import { listarCursosPreceptoria, listarAlumnosDeCurso, verificarAlumnosDelCurso } from '$lib/server/services/cursos.js';
-import { alcancePreceptoria, puedeGestionarPreceptoriaCurso } from '$lib/server/services/authz.js';
+import { verificarAlumnosDelCurso } from '$lib/server/services/cursos.js';
+import { puedeGestionarPreceptoriaCurso } from '$lib/server/services/authz.js';
 import { crearFalta, NuevaFaltaSchema } from '$lib/server/services/faltas.js';
 import { registrarAccion, ipDe } from '$lib/server/services/audit.js';
 import type { PageServerLoad, Actions } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
-  if (!locals.usuario) throw redirect(303, '/auth');
-  await exigirGestion(locals.usuario.usuarioId);
-  const permitidos = await alcancePreceptoria(locals.usuario.usuarioId);
-  const cursos = (await listarCursosPreceptoria().catch(() => [])).filter((curso) => !permitidos || permitidos.includes(curso.id));
-
-  // Handle preselect when navigating from cursos/[id] bulk action bar
-  const cursoIdParam = url.searchParams.get('cursoId');
-  const alumnosParam = url.searchParams.get('alumnos'); // comma-separated Moodle user IDs
-
-  let preselect: {
-    cursoId: number;
-    cursoNombre: string;
-    alumnos: { id: number; fullname: string }[];
-  } | null = null;
-
-  if (cursoIdParam && alumnosParam) {
-    const cursoId = parseInt(cursoIdParam, 10);
-    const alumnoIds = new Set(
-      alumnosParam.split(',').map(Number).filter(n => !isNaN(n) && n > 0)
-    );
-
-    if (cursos.some((c) => c.id === cursoId) && alumnoIds.size > 0) {
-      const estudiantes = await listarAlumnosDeCurso(cursoId).catch(() => []);
-      const found = estudiantes.filter(a => alumnoIds.has(a.id));
-
-      // Fallback course name from the courses list
-      const cursoNombre =
-        cursos.find(c => c.id === cursoId)?.displayname ??
-        cursos.find(c => c.id === cursoId)?.fullname ??
-        `Curso ${cursoId}`;
-
-      preselect = {
-        cursoId,
-        cursoNombre,
-        alumnos: found.map(a => ({ id: a.id, fullname: a.fullname }))
-      };
-    }
-  }
-
-  return { cursos, preselect };
+export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store' });
+  if (!locals.usuario) redirect(303, '/auth');
+  return preseleccionGestion(locals.usuario.usuarioId, url);
 };
 
 export const actions: Actions = {
   default: async ({ request, locals }) => {
     if (!locals.usuario) throw redirect(303, '/auth');
 
+    await exigirGestion(locals.usuario.usuarioId);
     const form = await request.formData();
     const alumnosRaw = form.get('alumnos')?.toString() ?? '[]';
 
@@ -67,7 +31,7 @@ export const actions: Actions = {
       fecha: form.get('fecha')?.toString() ?? '',
       tipo: form.get('tipo')?.toString() ?? '',
       descripcion: form.get('descripcion')?.toString() || undefined,
-      cursoMoodleId: parseInt(form.get('cursoMoodleId')?.toString() ?? '0', 10),
+      cursoMoodleId: Number(form.get('cursoMoodleId')),
       cursoNombre: form.get('cursoNombre')?.toString() ?? '',
       visibilidad: form.get('visibilidad')?.toString() || 'publica',
       alumnos

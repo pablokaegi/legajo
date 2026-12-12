@@ -8,7 +8,8 @@ import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { env } from '$env/dynamic/private';
 import { db } from './db/index.js';
-import { sessions, usuarios, roles } from './db/schema.js';
+import { sessions, usuarios } from './db/schema.js';
+import { rolesDe } from './services/authz.js';
 import type { RolNombre } from './db/schema.js';
 
 const SESSION_TTL_HOURS = 8;
@@ -97,17 +98,14 @@ export async function loadSession(cookie: string): Promise<SessionUser | null> {
   const row = result[0];
   if (!row || !row.activo) return null;
 
-  const rolesRows = await db
-    .select({ rol: roles.rol })
-    .from(roles)
-    .where(eq(roles.usuarioId, row.usuarioId));
+  const rolesRows = await rolesDe(row.usuarioId);
 
   return {
     sessionId: row.sessionId,
     usuarioId: row.usuarioId,
     email: row.email,
     nombre: row.nombre,
-    roles: rolesRows.map(r => r.rol as RolNombre)
+    roles: [...new Set(rolesRows.map(r => r.rol))]
   };
 }
 

@@ -1,72 +1,80 @@
 import { error } from '@sveltejs/kit';
 import { obtenerCaso, listarEquipoGabinete, alertaDelCurso } from '$lib/server/services/gabinete.js';
 import { obtenerHistorialAgrupamientosDeAlumno } from '$lib/server/services/agrupamientos.js';
-import { exigirGabinete, ambitoCasos, cursoGabinete } from '$lib/server/gabinete/acceso.js';
+import { exigirGabinete, ambitoCasos, cursoGabinete, matriculasGabinete } from '$lib/server/gabinete/acceso.js';
 import { ESTADOS_CASO, TIPOS_INTERVENCION } from '$lib/server/gabinete/guia.js';
 import { parseCategorias } from '$lib/gabinete/categorias.js';
+import { requiereCircuitoInstitucional } from '$lib/informes/proteccion.js';
+import { paraFamilia } from '$lib/informes/familia.js';
 import { registrarAccion } from '$lib/server/services/audit.js';
 import type { PageServerLoad } from './$types';
 
-// Dos versiones del informe de un caso:
-// - dirección: completo (motivo, indicadores, historial íntegro, vínculos).
-// - familia: lenguaje claro, fortalezas y SOLO las intervenciones marcadas como
-//   compartibles; sin notas internas, sin indicadores ni datos de otros alumnos.
-export const load: PageServerLoad = async ({ locals, params, url }) => {
+export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store' });
   const usuarioId = await exigirGabinete(locals.usuario);
   const id = Number(params.id);
   if (!Number.isSafeInteger(id) || id <= 0) error(400, 'Caso inválido');
+  const para = url.searchParams.get('para') ?? 'direccion';
+  if (para !== 'familia' && para !== 'direccion') error(400, 'Destinatario inválido.');
   const ambito = await ambitoCasos(usuarioId);
   const caso = await obtenerCaso(id, ambito);
   if (!caso) error(404, 'Caso no encontrado');
-  const para = url.searchParams.get('para') === 'familia' ? 'familia' : 'direccion';
   const c = caso.caso;
 
-  const equipo = await listarEquipoGabinete(c.cursoMoodleId);
-  const responsable = equipo.find((p) => p.id === c.responsableId)?.nombre ?? null;
-
-  let indicadores = null;
-  let vinculos: Awaited<ReturnType<typeof obtenerHistorialAgrupamientosDeAlumno>> = [];
-  if (para === 'direccion' && c.cursoMoodleId) {
-    const curso = ambito === null ? await cursoGabinete(usuarioId, c.cursoMoodleId).catch(() => null)
-      : ambito.find(x => x.id === c.cursoMoodleId);
-    if (curso?.alumnos.some(a => a.id === c.alumnoMoodleId)) {
-      const r = await alertaDelCurso(c.cursoMoodleId, [{ id: c.alumnoMoodleId, nombre: c.alumnoNombre }], {
-        conNotas: true
-      }).catch(() => null);
-      indicadores = r?.filas[0] ?? null;
-      vinculos = (await obtenerHistorialAgrupamientosDeAlumno(c.alumnoMoodleId, [c.cursoMoodleId]).catch(() => [])).slice(0, 4);
-    }
-  }
-
-  const intervenciones = (para === 'familia'
-    ? caso.intervenciones.filter((r) => r.i.visibleFamilia)
-    : caso.intervenciones
-  ).map((r) => ({ ...r.i, autor: r.autor }));
+  // Incluso con permiso institucional se comprueba la matrícula actual.
+  const curso = c.cursoMoodleId === null ? null : ambito === null
+    ? await cursoGabinete(usuarioId, c.cursoMoodleId)
+    : ambito.find(x => x.id === c.cursoMoodleId);
+  const alumnoNombre = c.cursoMoodleId === null
+    ? (await matriculasGabinete(usuarioId, c.alumnoMoodleId)).nombre
+    : curso?.alumnos.find(a => a.id === c.alumnoMoodleId)?.nombre;
+  if (!alumnoNombre) error(403, 'No se pudo confirmar la matrícula del estudiante en este curso.');
 
   await registrarAccion({
     usuarioId, accion: 'gabinete.informe.caso', tablaDestino: 'gabinete_casos', idDestino: id, payload: { para }
   });
 
+  const identificacion = { id: c.id, alumnoNombre, cursoNombre: curso?.nombre ?? null };
+  if (para === 'familia') {
+    // Lista positiva en el servidor, antes de serializar el resultado para Svelte.
+    const proteccion = requiereCircuitoInstitucional(c.categoriasJson);
+    return {
+      para: 'familia' as const,
+      caso: identificacion,
+      proteccion,
+      intervenciones: paraFamilia(caso.intervenciones.map(r => r.i), proteccion)
+    };
+  }
+
+  const equipo = await listarEquipoGabinete(c.cursoMoodleId);
+  const responsable = equipo.find(p => p.id === c.responsableId)?.nombre ?? null;
+  let indicadores = null;
+  let vinculos: Awaited<ReturnType<typeof obtenerHistorialAgrupamientosDeAlumno>> = [];
+  if (curso) {
+    const r = await alertaDelCurso(curso.id, [{ id: c.alumnoMoodleId, nombre: alumnoNombre }], {
+      conNotas: true
+    }).catch(() => null);
+    indicadores = r?.filas[0] ?? null;
+    vinculos = (await obtenerHistorialAgrupamientosDeAlumno(c.alumnoMoodleId, [curso.id]).catch(() => [])).slice(0, 4);
+  }
+
   return {
-    para,
+    para: 'direccion' as const,
     caso: {
-      id: c.id,
-      alumnoNombre: c.alumnoNombre,
-      cursoNombre: c.cursoNombre,
+      ...identificacion,
       estado: c.estado,
       nivel: c.nivel,
-      motivo: para === 'direccion' ? c.motivo : null,
+      motivo: c.motivo,
       fortalezas: c.fortalezas,
       proximaRevision: c.proximaRevision,
       createdAt: c.createdAt,
-      derivadoPor: para === 'direccion' ? caso.derivadoPorNombre : null
+      derivadoPor: caso.derivadoPorNombre
     },
     categorias: parseCategorias(c.categoriasJson),
     responsable,
     indicadores,
     vinculos,
-    intervenciones,
-    compartidasTotal: caso.intervenciones.filter((r) => r.i.visibleFamilia).length,
+    intervenciones: caso.intervenciones.map(r => ({ ...r.i, autor: r.autor })),
     estados: ESTADOS_CASO,
     tipos: TIPOS_INTERVENCION,
     emisor: locals.usuario!.nombre

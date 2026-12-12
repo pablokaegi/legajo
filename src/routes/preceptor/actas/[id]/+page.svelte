@@ -1,6 +1,7 @@
 <script lang="ts">
-  let { data } = $props();
-  const { acta } = data;
+  import type { PageProps } from './$types';
+  let { data }: PageProps = $props();
+  const acta = $derived(data.acta);
 
   const ESTADO_TAREA: Record<string, string> = {
     pendiente: '⏳ Pendiente',
@@ -96,5 +97,5 @@
     </div>
   {/if}
 
-  <a href="/api/actas/{acta.id}" target="_blank" class="text-xs text-gray-400 hover:underline">Ver JSON del acta</a>
+  <p class="text-sm text-gray-600">El acta completa es de uso interno. Para informar a la familia, prepará un informe individual desde la ficha de cada estudiante.</p>
 </div>

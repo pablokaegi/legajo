@@ -4,11 +4,12 @@ import {
   obtenerHistorialFiltrado,
   ObservacionSchema
 } from '$lib/server/services/observaciones.js';
-import { alcanceCursos, esDirectivoOAdmin, puedeVerCurso } from '$lib/server/services/authz.js';
+import { puedeCrearObservacion, puedeVerCurso } from '$lib/server/services/authz.js';
 import { verificarAlumnosDelCurso } from '$lib/server/services/cursos.js';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ url, locals }) => {
+export const GET: RequestHandler = async ({ url, locals, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store' });
   if (!locals.usuario) {
     return json({ error: 'No autorizado' }, { status: 401 });
   }
@@ -16,17 +17,10 @@ export const GET: RequestHandler = async ({ url, locals }) => {
   const alumno = url.searchParams.get('alumno')?.trim() || undefined;
   const curso = url.searchParams.get('curso')?.trim() || undefined;
 
-  const [omitUsuarioFilter, cursosPermitidos] = await Promise.all([
-    esDirectivoOAdmin(locals.usuario.usuarioId),
-    alcanceCursos(locals.usuario.usuarioId)
-  ]);
-
   const obs = await obtenerHistorialFiltrado({
     usuarioId: locals.usuario.usuarioId,
     alumno,
-    curso,
-    omitUsuarioFilter,
-    cursosPermitidos
+    curso
   });
 
   return json(obs);
@@ -37,6 +31,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ error: 'No autorizado' }, { status: 401 });
   }
 
+  if (!(await puedeCrearObservacion(locals.usuario.usuarioId))) {
+    return json({ error: 'Sin permiso para registrar observaciones.' }, { status: 403 });
+  }
   let body: unknown;
   try {
     body = await request.json();

@@ -6,9 +6,9 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
   if (!locals.usuario) throw redirect(303, `/auth?redirect=${encodeURIComponent(url.pathname)}`);
 
   if (!(await esPreceptorODirectivo(locals.usuario.usuarioId))) {
-    // Docentes pueden ver, no gestionar
     error(403, 'Esta sección es solo para preceptores y directivos');
   }
 
-  return { puedeReincorporar: (await alcancePreceptoria(locals.usuario.usuarioId)) === null };
+  const cursos = await alcancePreceptoria(locals.usuario.usuarioId);
+  return { puedeReincorporar: cursos === null || cursos.length > 0 };
 };

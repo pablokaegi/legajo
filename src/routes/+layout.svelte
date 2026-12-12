@@ -11,7 +11,7 @@
   const tiene = (...lista: string[]) => roles.some((r) => lista.includes(r));
   const staff = $derived(tiene('admin','docente','preceptor','directivo','gabinete'));
   const gestion = $derived(tiene('admin','directivo','preceptor'));
-  const amplia = $derived(['/aula/oral','/gabinete/aula-ciencias','/gabinete/por-materia','/laboratorio/apoyos']
+  const amplia = $derived(['/aula/oral','/gabinete/aula-ciencias','/gabinete/por-materia','/laboratorio/apoyos','/preceptor']
     .some(ruta => page.url.pathname.startsWith(ruta)));
   const navItems = $derived([
     { href: '/', label: 'Inicio', icon: 'inicio', ok: true },

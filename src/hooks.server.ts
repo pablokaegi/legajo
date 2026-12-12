@@ -14,7 +14,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     try {
       event.locals.usuario = await loadSession(cookie);
     } catch (err) {
-      console.error('[legajo] Error al cargar sesion:', err);
+      console.error('[legajo] No se pudo cargar la sesión.');
       event.locals.usuario = null;
     }
 
@@ -30,7 +30,13 @@ export const handle: Handle = async ({ event, resolve }) => {
   // Headers de seguridad
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (/^\/(autorizar|preceptor|institucional|observaciones|gabinete|api)(\/|$)/.test(event.url.pathname)) {
+    response.headers.set('Referrer-Policy', 'no-referrer');
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  } else {
+    response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  }
   // Micrófono solo para la propia app (semáforo de ruido del modo pizarra; se analiza localmente).
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
 

@@ -17,7 +17,7 @@
       { icono: 'gabinete', titulo: 'Gabinete', texto: 'Coordiná derivaciones, intervenciones e informes del equipo.', href: '/gabinete', ok: gabinete }
     ]},
     { titulo: 'Gestión del colegio', accesos: [
-      { icono: 'preceptor', titulo: 'Preceptor', texto: 'Consultá la asistencia mensual, las actas y el legajo individual.', href: '/preceptor', ok: gestion },
+      { icono: 'preceptor', titulo: 'Preceptoría', texto: 'Asistencia, convivencia, libro de firmas, reincorporaciones, viajes e informes familiares.', href: '/preceptor', ok: gestion },
       { icono: 'escuela', titulo: 'Institucional', texto: 'Organizá efemérides, salidas y autorizaciones de las familias.', href: '/institucional', ok: gestion },
       { icono: 'config', titulo: 'Configuración', texto: 'Administrá usuarios, permisos, cursos y conexión a Moodle.', href: '/admin', ok: tiene('admin') }
     ]}

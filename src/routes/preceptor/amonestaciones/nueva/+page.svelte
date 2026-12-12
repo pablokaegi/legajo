@@ -1,7 +1,6 @@
 <script lang="ts">
   import { hoyCordoba } from '../../fecha.js';
   import { enhance } from '$app/forms';
-  import type { MoodleUser } from '$lib/server/moodle/types';
 
   let { data, form } = $props();
 

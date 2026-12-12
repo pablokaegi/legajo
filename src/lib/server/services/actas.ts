@@ -2,7 +2,10 @@ import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db/index.js';
 import { actas, actasAsistentes, actasAlumnos, actasTareas, actasVersiones } from '../db/schema.js';
-import { esDirectivoOAdmin } from './authz.js';
+import { error } from '@sveltejs/kit';
+import { alcancePreceptoria, esDirectivoOAdmin } from './authz.js';
+import { exigirGestion, padronesDeGestion } from './gestionEscolar.js';
+import { dentroDelAlcance } from './reglasPreceptoria.js';
 
 // ─── Schemas ───────────────────────────────────────────────────────────────────
 const TareaSchema = z.object({
@@ -22,9 +25,10 @@ const AlumnoActaSchema = z.object({
 });
 
 export const NuevaActaSchema = z.object({
+  cursoMoodleId: z.number().int().positive().optional(),
   fecha: z.string().date('Fecha inválida'),
-  titulo: z.string().min(1, 'El título es requerido').max(300),
-  resumen: z.string().min(1, 'El resumen es requerido').max(10000),
+  titulo: z.string().trim().min(1, 'El título es requerido').max(300),
+  resumen: z.string().trim().min(1, 'El resumen es requerido').max(10000),
   acuerdos: z.string().max(10000).optional(),
   asistentes: z.array(AsistenteSchema).max(50).optional().default([]),
   alumnos: z.array(AlumnoActaSchema).max(200).optional().default([]),
@@ -32,8 +36,8 @@ export const NuevaActaSchema = z.object({
 });
 
 export const EditarActaSchema = z.object({
-  titulo: z.string().min(1).max(300).optional(),
-  resumen: z.string().min(1).max(10000).optional(),
+  titulo: z.string().trim().min(1).max(300).optional(),
+  resumen: z.string().trim().min(1).max(10000).optional(),
   acuerdos: z.string().max(10000).optional(),
   estado: z.enum(['abierta', 'cerrada']).optional(),
   tareas: z.array(TareaSchema.extend({
@@ -50,8 +54,30 @@ export async function crearActa(
   createdBy: number,
   data: NuevaActaInput
 ): Promise<number> {
+  await exigirGestion(createdBy);
+  const alcance = await alcancePreceptoria(createdBy);
+  if (!dentroDelAlcance(alcance, data.cursoMoodleId)) {
+    error(403, 'Elegí un curso asignado a tu rol de preceptoría.');
+  }
+  if (data.cursoMoodleId) {
+    const padron = (await padronesDeGestion([data.cursoMoodleId])).get(data.cursoMoodleId);
+    if (!padron) error(400, 'Curso no disponible.');
+    data.alumnos = [...new Set(data.alumnos.map(a => a.alumnoMoodleId))].map(alumnoMoodleId => {
+      const nombre = padron.get(alumnoMoodleId);
+      if (!nombre) error(400, 'Revisá la matrícula de los estudiantes seleccionados.');
+      return { alumnoMoodleId, alumnoNombre: nombre.slice(0, 200) };
+    });
+  } else if (data.alumnos.length) {
+    error(400, 'Elegí el curso de los estudiantes vinculados.');
+  }
+  // Sólo se permite asociar personal con acceso de gestión al mismo curso.
+  const personas = [...new Set([...data.asistentes.map(a => a.usuarioId), ...data.tareas.flatMap(t => t.responsableId ? [t.responsableId] : [])])];
+  for (const id of personas) {
+    if (!dentroDelAlcance(await alcancePreceptoria(id), data.cursoMoodleId)) error(400, 'Revisá el personal vinculado al acta.');
+  }
   return await db.transaction(async (tx) => {
     const [result] = await tx.insert(actas).values({
+      cursoMoodleId: data.cursoMoodleId ?? null,
       fecha: data.fecha,
       titulo: data.titulo,
       resumen: data.resumen,
@@ -102,6 +128,14 @@ export async function editarActa(
   editadoPor: number,
   data: EditarActaInput
 ): Promise<void> {
+  if (!await usuarioPuedeEditarActa(editadoPor, actaId)) error(404, 'Acta no encontrada.');
+  const responsables = new Set(data.tareas?.flatMap(t => t.responsableId ? [t.responsableId] : []));
+  if (responsables.size) {
+    const [actual] = await db.select({ curso: actas.cursoMoodleId }).from(actas).where(eq(actas.id, actaId)).limit(1);
+    for (const id of responsables) {
+      if (!actual || !dentroDelAlcance(await alcancePreceptoria(id), actual.curso)) error(400, 'Revisá el responsable de la tarea.');
+    }
+  }
   await db.transaction(async (tx) => {
     // Guardar versión anterior antes de editar
     const [actual] = await tx.select().from(actas).where(eq(actas.id, actaId)).limit(1);
@@ -178,11 +212,15 @@ export async function obtenerActaCompleta(id: number) {
  */
 export async function usuarioPuedeVerActa(
   usuarioId: number,
-  acta: { createdBy: number; asistentes: Array<{ usuarioId: number }> }
+  acta: { createdBy: number; cursoMoodleId: number | null; asistentes: Array<{ usuarioId: number }>; alumnos: Array<{ alumnoMoodleId: number }> }
 ): Promise<boolean> {
-  if (acta.createdBy === usuarioId) return true;
-  if (acta.asistentes.some((a) => a.usuarioId === usuarioId)) return true;
-  return esDirectivoOAdmin(usuarioId);
+  if (await esDirectivoOAdmin(usuarioId)) return true;
+  if (acta.createdBy !== usuarioId && !acta.asistentes.some(a => a.usuarioId === usuarioId)) return false;
+  const alcance = await alcancePreceptoria(usuarioId);
+  if (alcance === null) return true;
+  if (!acta.cursoMoodleId || !alcance.includes(acta.cursoMoodleId)) return false;
+  const padron = (await padronesDeGestion([acta.cursoMoodleId])).get(acta.cursoMoodleId);
+  return !!padron && acta.alumnos.every(a => padron.has(a.alumnoMoodleId));
 }
 
 /**
@@ -190,14 +228,10 @@ export async function usuarioPuedeVerActa(
  * solo el creador o un directivo/admin. Los asistentes pueden ver, no editar.
  */
 export async function usuarioPuedeEditarActa(usuarioId: number, actaId: number): Promise<boolean> {
-  const [a] = await db
-    .select({ createdBy: actas.createdBy })
-    .from(actas)
-    .where(eq(actas.id, actaId))
-    .limit(1);
+  const a = await obtenerActaCompleta(actaId);
   if (!a) return false;
-  if (a.createdBy === usuarioId) return true;
-  return esDirectivoOAdmin(usuarioId);
+  if (a.createdBy !== usuarioId) return esDirectivoOAdmin(usuarioId);
+  return usuarioPuedeVerActa(usuarioId, a);
 }
 
 export async function listarActas(filtros: {
@@ -205,18 +239,21 @@ export async function listarActas(filtros: {
   page?: number;
   limit?: number;
   // Control de acceso: si verTodas=false, se filtra por pertenencia (creador o asistente).
-  usuarioId?: number;
-  verTodas?: boolean;
+  usuarioId: number;
+  cursosPermitidos: number[] | null;
+  verTodas: boolean;
 }) {
+  if (filtros.cursosPermitidos?.length === 0) return [];
   const page = Math.max(1, filtros.page ?? 1);
   const limit = Math.min(50, filtros.limit ?? 20);
   const offset = (page - 1) * limit;
 
   const conditions = [];
+  if (filtros.cursosPermitidos) conditions.push(inArray(actas.cursoMoodleId, filtros.cursosPermitidos));
   if (filtros.estado) conditions.push(eq(actas.estado, filtros.estado));
 
   // No-privilegiados: solo actas propias o donde son asistentes.
-  if (!filtros.verTodas && filtros.usuarioId != null) {
+  if (!filtros.verTodas) {
     const idsComoAsistente = db
       .select({ id: actasAsistentes.actaId })
       .from(actasAsistentes)
@@ -238,7 +275,7 @@ export async function listarActas(filtros: {
 /** Lista actas incluyendo los alumnos involucrados (para filtrado client-side). */
 export async function listarActasConAlumnos(filtros: Parameters<typeof listarActas>[0]) {
   const rows = await listarActas(filtros);
-  if (rows.length === 0) return [];
+  if (rows.length === 0) return { lista: [], hayMas: false };
 
   const ids = rows.map((a) => a.id);
   const todosAlumnos = await db
@@ -252,5 +289,12 @@ export async function listarActasConAlumnos(filtros: Parameters<typeof listarAct
     porActa.get(a.actaId)!.push(a);
   }
 
-  return rows.map((a) => ({ ...a, alumnos: porActa.get(a.id) ?? [] }));
+  const lista = rows.map((a) => ({ ...a, alumnos: porActa.get(a.id) ?? [] }));
+  if (!filtros.cursosPermitidos) return { lista, hayMas: rows.length === 20 };
+  const padrones = await padronesDeGestion(rows.map(a => a.cursoMoodleId));
+  const activas = lista.filter(a => {
+    const padron = a.cursoMoodleId && padrones.get(a.cursoMoodleId);
+    return padron && a.alumnos.every(alumno => padron.has(alumno.alumnoMoodleId));
+  });
+  return { lista: activas, hayMas: rows.length === 20 };
 }

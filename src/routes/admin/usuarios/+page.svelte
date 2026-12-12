@@ -12,8 +12,9 @@
     const roles = fd.getAll('rol').map(String);
     const nuevos = roles.filter(rol => !actuales.includes(rol));
     const lineas = roles.map(rol => ROL_LABEL[rol]).join(', ') || 'Sin roles de personal';
-    const institucionales = nuevos.filter(r => r !== 'docente').map(r => ROL_LABEL[r]).join(', ');
-    const aviso = institucionales ? '\nSe concede acceso institucional a ' + institucionales + '.' : '';
+    const institucionales = nuevos.filter(r => r !== 'docente' && r !== 'preceptor').map(r => ROL_LABEL[r]).join(', ');
+    const aviso = (institucionales ? '\nSe concede acceso institucional a ' + institucionales + '.' : '') +
+      (nuevos.includes('preceptor') ? '\nPreceptoría quedará pendiente hasta que asignes sus cursos.' : '');
     if (!confirm('¿Confirmás estos permisos para ' + nombre + '?\n' + lineas + aviso)) return false;
     for (const rol of nuevos) fd.append('altaConfirmada', rol);
     fd.set('confirmar', 'roles');
@@ -101,8 +102,8 @@
         </div>
       </fieldset>
       <p class="text-xs text-gray-500">
-        Las altas de gabinete y preceptoría tienen alcance institucional hasta seleccionar sus cursos.
-        Para limitar el acceso, asigná los cursos antes de compartir el PIN por un canal privado.
+        Para habilitar una nueva cuenta de preceptoría, guardá sus cursos o confirmá el acceso institucional.
+        Las altas de gabinete tienen alcance institucional hasta seleccionar sus cursos. Revisá los permisos antes de entregar el PIN.
       </p>
       <button type="submit" class="btn-primary text-sm w-full">Crear cuenta</button>
     </form>
@@ -149,6 +150,9 @@
           {#each (['docente', 'preceptor', 'gabinete'] as const) as rol}
             {#if u.roles.includes(rol)}
               {@const asignados = rol === 'docente' ? u.cursosDocente : rol === 'preceptor' ? u.cursosPreceptor : u.cursosGabinete}
+              {#if rol === 'preceptor' && !asignados.length && !u.preceptorInstitucional}
+                <p class="text-sm font-semibold text-amber-800">Preceptoría pendiente de asignación de cursos.</p>
+              {/if}
               <form method="POST" action="?/cursos" use:enhance={({ formData, cancel }) => {
                 if (!confirmarCursos(formData, u.nombre, rol)) return cancel();
                 return async ({ update }) => update({ reset: false });

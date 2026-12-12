@@ -80,7 +80,9 @@ export async function crearUsuario(data: {
     });
     const id = Number(res.insertId);
     if (data.roles.length > 0) {
-      await tx.insert(roles).values(data.roles.map((rol) => ({ usuarioId: id, rol, scope: null })));
+      await tx.insert(roles).values(data.roles.map((rol) => ({
+        usuarioId: id, rol, scope: rol === 'preceptor' ? 'pendiente' : null
+      })));
     }
     return id;
   });
@@ -101,7 +103,9 @@ export async function actualizarRoles(usuarioId: number, nuevos: RolNombre[], al
       await tx.delete(roles).where(and(eq(roles.usuarioId, usuarioId), inArray(roles.rol, quitar)));
     }
     if (agregar.length > 0) {
-      await tx.insert(roles).values(agregar.map(rol => ({ usuarioId, rol, scope: null })));
+      await tx.insert(roles).values(agregar.map(rol => ({
+        usuarioId, rol, scope: rol === 'preceptor' ? 'pendiente' : null
+      })));
     }
     return { quitar, agregar };
   });

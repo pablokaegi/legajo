@@ -16,7 +16,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
   const preceptoria = await alcancePreceptoria(locals.usuario.usuarioId);
   const puedePreceptoria = preceptoria === null || preceptoria.includes(cursoId);
-  const puedeReincorporar = preceptoria === null;
+  const puedeReincorporar = puedePreceptoria;
   let cursoNombre = `Curso ${cursoId}`;
 
   try {

@@ -1,50 +1,29 @@
 import { json } from '@sveltejs/kit';
-import {
-  crearReincorporacion,
-  listarReincorporaciones,
-  NuevaReincorporacionSchema
-} from '$lib/server/services/reincorporaciones.js';
-import { alcancePreceptoria } from '$lib/server/services/authz.js';
+import { solicitarReincorporaciones, listarReincorporaciones, NuevaReincorporacionSchema } from '$lib/server/services/reincorporaciones.js';
+import { puedeGestionarReincorporaciones } from '$lib/server/services/authz.js';
+import { paginaEscolar, parametroId } from '$lib/server/services/gestionEscolar.js';
 import { registrarAccion, ipDe } from '$lib/server/services/audit.js';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ url, locals }) => {
+export const GET: RequestHandler = async ({ url, locals, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store' });
   if (!locals.usuario) return json({ error: 'No autorizado' }, { status: 401 });
-  if (await alcancePreceptoria(locals.usuario.usuarioId) !== null) {
-    return json({ error: 'Este registro requiere acceso institucional.' }, { status: 403 });
-  }
-
-  const alumno = url.searchParams.get('alumno') ? Number(url.searchParams.get('alumno')) : undefined;
-  const page = url.searchParams.get('page') ? Number(url.searchParams.get('page')) : 1;
-  const rows = await listarReincorporaciones({ alumnoMoodleId: alumno, page });
-  return json(rows);
+  if (!await puedeGestionarReincorporaciones(locals.usuario.usuarioId)) return json({ error: 'Sin permiso.' }, { status: 403 });
+  const { lista } = await listarReincorporaciones(locals.usuario.usuarioId, {
+    alumnoMoodleId: parametroId(url, 'alumno'), cursoMoodleId: parametroId(url, 'curso'), page: paginaEscolar(url)
+  });
+  return json(lista);
 };
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   if (!locals.usuario) return json({ error: 'No autorizado' }, { status: 401 });
-  if (await alcancePreceptoria(locals.usuario.usuarioId) !== null) {
-    return json({ error: 'Este registro requiere acceso institucional.' }, { status: 403 });
-  }
-
-  let body: unknown;
-  try { body = await request.json(); }
-  catch { return json({ error: 'JSON inválido' }, { status: 400 }); }
-
-  const parsed = NuevaReincorporacionSchema.safeParse(body);
-  if (!parsed.success) {
-    return json({ error: 'Datos inválidos', details: parsed.error.flatten() }, { status: 422 });
-  }
-
-  const id = await crearReincorporacion(locals.usuario.usuarioId, parsed.data);
-
-  await registrarAccion({
-    usuarioId: locals.usuario.usuarioId,
-    accion: 'crear_reincorporacion',
-    tablaDestino: 'reincorporaciones',
-    idDestino: id,
-    payload: { alumno: parsed.data.alumnoMoodleId },
-    ip: ipDe(request)
-  });
-
-  return json({ id }, { status: 201 });
+  const usuarioId = locals.usuario.usuarioId;
+  if (!await puedeGestionarReincorporaciones(usuarioId)) return json({ error: 'Sin permiso.' }, { status: 403 });
+  const parsed = NuevaReincorporacionSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return json({ error: 'Datos inválidos', details: parsed.error.flatten() }, { status: 422 });
+  const { alumnoMoodleId, ...datos } = parsed.data;
+  const { id } = await solicitarReincorporaciones(usuarioId, { ...datos, alumnos: [{ alumnoMoodleId }] });
+  await registrarAccion({ usuarioId, accion: 'solicitar_reincorporacion', tablaDestino: 'reincorporaciones',
+    idDestino: id, ip: ipDe(request) });
+  return json({ id, estado: 'pendiente' }, { status: 201 });
 };
