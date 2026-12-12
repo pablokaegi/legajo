@@ -401,7 +401,27 @@ export const salidasAutorizaciones = mysqlTable('salidas_autorizaciones', {
 // ─── Agrupamientos / Sociograma ───────────────────────────────────────────────
 // Una sesión = una ronda de sociograma sobre un curso. Los alumnos votan
 // (cada uno califica a N compañeros asignados al azar y puede bloquear a 1).
+export const divisionesAula = mysqlTable('divisiones_aula', {
+  id: int('id').primaryKey().autoincrement(),
+  nombre: varchar('nombre', { length: 100 }).notNull().unique(),
+  cursoBaseId: int('curso_base_id').notNull().unique()
+});
+
+export const materiasDivision = mysqlTable('materias_division', {
+  cursoMoodleId: int('curso_moodle_id').primaryKey(),
+  divisionId: int('division_id').notNull().references(() => divisionesAula.id)
+});
+
 export const agrupamientoSesiones = mysqlTable('agrupamiento_sesiones', {
+  tipo: varchar('tipo', { length: 12 }).$type<'bancos'|'trabajo'|'legado'>().notNull().default('legado'),
+  divisionId: int('division_id').references(() => divisionesAula.id),
+  criterio: varchar('criterio', { length: 14 }).$type<'azar'|'desempeno'|'afinidad'>().notNull().default('afinidad'),
+  tamano: int('tamano').notNull().default(2),
+  hasta: varchar('hasta', { length: 10 }),
+  finalizado: boolean('finalizado').notNull().default(false),
+  grupoId: int('grupo_id'),
+  semilla: varchar('semilla', { length: 64 }),
+  padronJson: text('padron_json'),
   id:              int('id').primaryKey().autoincrement(),
   cursoMoodleId:   int('curso_moodle_id').notNull(),
   cursoNombre:     varchar('curso_nombre', { length: 200 }).notNull(),
@@ -459,6 +479,18 @@ export const agrupamientoGrupos = mysqlTable('agrupamiento_grupos', {
 // ─── Gabinete psicopedagógico: casos ─────────────────────────────────────────
 // Solo los ve el rol "gabinete" y admin. Docentes/preceptores pueden DERIVAR
 // (crear un caso en estado "derivado") pero no leerlos.
+export const agrupamientoEncuestas = mysqlTable('agrupamiento_encuestas', {
+  id: int('id').primaryKey().autoincrement(),
+  grupoId: int('grupo_id').notNull().references(() => agrupamientoGrupos.id),
+  alumnoMoodleId: int('alumno_moodle_id').notNull(),
+  tokenHash: varchar('token_hash', { length: 64 }).unique(),
+  venceAt: timestamp('vence_at').notNull(),
+  creadoAt: timestamp('creado_at').defaultNow().notNull(),
+  respuesta: varchar('respuesta', { length: 16 }),
+  comentario: text('comentario'),
+  respondidoAt: timestamp('respondido_at')
+}, t => [uniqueIndex('uq_encuesta_grupo_alumno').on(t.grupoId, t.alumnoMoodleId)]);
+
 export const gabineteCasos = mysqlTable('gabinete_casos', {
   id:              int('id').primaryKey().autoincrement(),
   alumnoMoodleId:  int('alumno_moodle_id').notNull(),

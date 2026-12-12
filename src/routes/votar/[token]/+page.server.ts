@@ -1,63 +1,42 @@
 import { error, fail } from '@sveltejs/kit';
+import { env } from '$env/dynamic/private';
+import { obtenerSesionPorToken, idsQueVotaron, registrarVoto } from '$lib/server/services/agrupamientos.js';
+import { listarAlumnosDeCurso, listarCursos } from '$lib/server/services/cursos.js';
 import {
-  obtenerSesionPorToken,
-  idsQueVotaron,
-  asignarCompaneros,
-  procesarVotoDesdeForm,
-  modoDe
-} from '$lib/server/services/agrupamientos.js';
-import { listarAlumnosDeCurso } from '$lib/server/services/cursos.js';
-import type { AlumnoRef } from '$lib/server/agrupamientos/tipos.js';
+  datosKiosko, enviarVoto, padronActivo, verificarPase, votacionAbierta
+} from '$lib/server/agrupamientos/muestra.js';
 import type { PageServerLoad, Actions } from './$types';
 
-async function rosterDe(cursoMoodleId: number): Promise<AlumnoRef[]> {
-  return (await listarAlumnosDeCurso(cursoMoodleId).catch(() => []))
-    .map((u) => ({ id: u.id, nombre: u.fullname }));
+const invalido = 'Necesitás un enlace individual vigente. Pedíselo a tu docente.';
+
+// El token habilita la sesión, pero solo el pase firmado identifica al estudiante.
+// Se vuelven a verificar el pase y la matrícula antes de procesar el formulario.
+async function acceso(token: string, url: URL) {
+  const pases = url.searchParams.getAll('pase');
+  if (pases.length !== 1 || !/^[a-f0-9-]{36}$/i.test(token)) error(404, invalido);
+  const sesion = await obtenerSesionPorToken(token);
+  if (!sesion || sesion.votoToken !== token || !votacionAbierta(sesion)) error(404, invalido);
+  const id = verificarPase(sesion, pases[0], env.SESSION_SECRET);
+  if (!id) error(404, invalido);
+  const [cursos, actuales] = await Promise.all([
+    listarCursos(true), listarAlumnosDeCurso(sesion.cursoMoodleId)
+  ]).catch(() => error(503, 'No se pudo verificar la matrícula. Intentá nuevamente.'));
+  const alumnos = padronActivo(sesion, actuales);
+  if (!cursos.some(c => c.id === sesion.cursoMoodleId) || !alumnos.some(a => a.id === id)) error(404, invalido);
+  return { sesion, alumnos, id };
 }
 
-// Página pública — sin autenticación. Para que los alumnos voten desde el celular.
-export const load: PageServerLoad = async ({ params }) => {
-  const sesion = await obtenerSesionPorToken(params.token);
-  if (!sesion) error(404, 'El enlace de votación no es válido o ya no está disponible.');
-
-  const roster = await rosterDe(sesion.cursoMoodleId);
-  const modo = modoDe(sesion);
-  const yaVotaron = [...(await idsQueVotaron(sesion.id))];
-
-  const asignaciones: Record<number, AlumnoRef[]> = {};
-  if (modo === 'calificacion') {
-    for (const a of roster) {
-      asignaciones[a.id] = asignarCompaneros(sesion.id, a.id, roster, sesion.cantidadEvaluar);
-    }
-  }
-
-  // Página pública: solo lo que el kiosko muestra (nada de notas del docente ni ids internos).
-  const publica = {
-    titulo: sesion.titulo,
-    cursoNombre: sesion.cursoNombre,
-    estado: sesion.estado,
-    cantidadEvaluar: sesion.cantidadEvaluar,
-    permiteBloqueo: sesion.permiteBloqueo
-  };
-  return { sesion: publica, roster, yaVotaron, asignaciones, modo };
+export const load: PageServerLoad = async ({ params, url, setHeaders }) => {
+  setHeaders({ 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' });
+  const { sesion, alumnos, id } = await acceso(params.token, url);
+  return datosKiosko(sesion, alumnos, await idsQueVotaron(sesion.id), id);
 };
 
 export const actions: Actions = {
-  default: async ({ request, params }) => {
-    const sesion = await obtenerSesionPorToken(params.token);
-    if (!sesion) return fail(404, { error: 'Enlace inválido.' });
-    if (sesion.estado === 'cerrada') return fail(400, { error: 'La votación está cerrada.' });
-
-    const roster = await rosterDe(sesion.cursoMoodleId);
-    if (roster.length === 0) return fail(503, { error: 'No se pudo obtener la lista del curso.' });
-
-    const res = await procesarVotoDesdeForm(sesion.id, await request.formData(), {
-      roster,
-      cantidadEvaluar: sesion.cantidadEvaluar,
-      modo: modoDe(sesion),
-      permiteBloqueo: sesion.permiteBloqueo
-    });
-    if ('error' in res) return fail(400, res);
+  default: async ({ request, params, url }) => {
+    const { sesion, alumnos, id } = await acceso(params.token, url);
+    const resultado = await enviarVoto(sesion, alumnos, await request.formData(), registrarVoto, { id, token: params.token });
+    if ('error' in resultado) return fail(resultado.estado, { error: resultado.error });
     return { ok: true };
   }
 };

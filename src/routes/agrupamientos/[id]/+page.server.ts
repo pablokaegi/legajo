@@ -1,130 +1,83 @@
-import { redirect, error, fail } from '@sveltejs/kit';
-import {
-  editarSesion,
-  eliminarSesion,
-  listarVotos,
-  eliminarVoto,
-  eliminarTodosLosVotos,
-  generarTokenVoto,
-  quitarTokenVoto,
-  generarVotosAleatorios,
-  puedeGestionarSesion,
-  modoDe,
-  contarSesionesDelCurso
-} from '$lib/server/services/agrupamientos.js';
-import { parsePrediccion } from '$lib/server/agrupamientos/sintonia.js';
-import { listarAlumnosDeCurso } from '$lib/server/services/cursos.js';
-import { esAdmin } from '$lib/server/services/authz.js';
+import { error, fail, redirect } from '@sveltejs/kit';
+import { env } from '$env/dynamic/private';
+import { and, eq, desc } from 'drizzle-orm';
+import { db } from '$lib/server/db/index.js';
+import { agrupamientoGrupos as g } from '$lib/server/db/schema.js';
 import { exigirSesion } from '$lib/server/agrupamientos/acceso.js';
-import type { AlumnoRef } from '$lib/server/agrupamientos/tipos.js';
+import { cambiarPases, listarVotos, puedeGestionarSesion } from '$lib/server/services/agrupamientos.js';
+import { esAdmin, puedeVerEvidenciasDeGabinete } from '$lib/server/services/authz.js';
+import { listarAlumnosDeCurso, listarCursos } from '$lib/server/services/cursos.js';
+import { divisionDe, mismaMatricula, gestionaBancos } from '$lib/server/agrupamientos/divisiones.js';
+import { padronActivo, votacionAbierta } from '$lib/server/agrupamientos/muestra.js';
+import { gruposActuales } from '$lib/server/agrupamientos/periodo.js';
+import { distribuir } from '$lib/server/agrupamientos/distribuir.js';
+import { cerrar, finalizar, Aviso } from '$lib/server/agrupamientos/cierre.js';
+import { hoyDeClase } from '$lib/informes/fecha.js';
+import type { AgrupamientoSesion } from '$lib/server/db/schema.js';
 import type { PageServerLoad, Actions } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params }) => {
-  const { sesion, usuarioId } = await exigirSesion(locals.usuario, params.id, 'ver');
+async function participantes(s:AgrupamientoSesion) {
+  const [cursos,alumnos]=await Promise.all([listarCursos(),listarAlumnosDeCurso(s.cursoMoodleId)])
+    .catch(()=>error(503,'No se pudo confirmar la matrícula en Moodle. Volvé a intentar.'));
+  if (!cursos.some(c=>c.id===s.cursoMoodleId)) error(404,'Curso no disponible.');
+  const activos=padronActivo(s,alumnos);
+  return {activos,altas:alumnos.length-activos.length};
+}
 
-  const roster: AlumnoRef[] = (await listarAlumnosDeCurso(sesion.cursoMoodleId).catch(() => []))
-    .map((u) => ({ id: u.id, nombre: u.fullname }));
-
-  const votos = await listarVotos(sesion.id);
-  const puedeGestionar = await puedeGestionarSesion(usuarioId, sesion);
-  const puedeSimular = await esAdmin(usuarioId);
+export const load:PageServerLoad=async({locals,params,depends})=>{
+  depends('app:agrupamiento');
+  const {sesion:s,usuarioId:uid}=await exigirSesion(locals.usuario,params.id,'ver');
+  const [{activos,altas},gestion,reservado,admin,votos,guardados]=await Promise.all([
+    participantes(s),puedeGestionarSesion(uid,s),puedeVerEvidenciasDeGabinete(uid,s.cursoMoodleId),esAdmin(uid),
+    listarVotos(s.id),db.select({id:g.id,nombre:g.nombre,datos:g.gruposJson}).from(g)
+      .where(and(eq(g.sesionId,s.id),s.grupoId?eq(g.id,s.grupoId):undefined)).orderBy(desc(g.id))
+  ]);
+  const hoy=hoyDeClase();
+  const emitidos=activos.filter(a=>votos.some(v=>v.votanteMoodleId===a.id)).length;
+  const previa=s.tipo==='legado' && s.estado==='cerrada' && !!emitidos && !s.grupoId;
+  const resultado=guardados.map(f=>({id:f.id,nombre:f.nombre,grupos:gruposActuales(f.datos,activos)}));
+  if (previa) resultado.unshift({id:0,nombre:'Propuesta con la votación guardada',
+    grupos:distribuir(activos,votos,{tipo:'bancos',criterio:'afinidad',tamano:2})});
+  const d=s.tipo==='legado'?await divisionDe(s.cursoMoodleId):null;
   return {
-    sesion: { ...sesion, votoToken: puedeGestionar ? sesion.votoToken : null },
-    roster, votos, puedeGestionar, puedeSimular, modo: modoDe(sesion),
-    prediccion: parsePrediccion(sesion.prediccionJson),
-    sesionesDelCurso: await contarSesionesDelCurso(sesion.cursoMoodleId)
+    sesion:{id:s.id,titulo:s.titulo,tipo:s.tipo,cursoNombre:s.cursoNombre,cursoId:s.cursoMoodleId,
+      fecha:s.fecha,hasta:s.hasta,estado:s.estado,criterio:s.criterio,tamano:s.tamano,grupoId:s.grupoId,finalizado:s.finalizado},
+    hoy,gestion,reservado,admin,simular:admin && env.LEGAJO_DEMO_ALOJADA==='1' && s.tipo!=='legado',
+    habilitada:votacionAbierta(s),conEnlaces:gestion && !!s.votoToken,emitidos,total:activos.length,
+    resultado,altas,division:d?.nombre??null
   };
 };
 
-export const actions: Actions = {
-  editarSesion: async ({ request, locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
-    const fd = await request.formData();
-    const titulo = (fd.get('titulo') as string)?.trim();
-    const fecha = (fd.get('fecha') as string)?.trim();
-    const notas = (fd.get('notas') as string)?.trim() || null;
-    const nom = modoDe(sesion) === 'nominacion';
-    const cantRaw = parseInt((fd.get('cantidadEvaluar') as string) ?? '', 10);
-    const cantidadEvaluar = isNaN(cantRaw)
-      ? sesion.cantidadEvaluar
-      : Math.max(1, Math.min(nom ? 5 : 10, cantRaw));
-    const permiteBloqueo = fd.get('permiteBloqueo') === '1';
-    if (!titulo || !fecha) return fail(400, { error: 'Completá el título y la fecha.' });
-    await editarSesion(sesion.id, { titulo, fecha, notas, cantidadEvaluar, permiteBloqueo });
-    return { ok: true };
+export const actions:Actions={
+  pases:async({locals,params,request})=>{
+    const {sesion:s}=await exigirSesion(locals.usuario,params.id,'gestionar');
+    const habilitar=(await request.formData()).get('habilitar')==='si';
+    if (!votacionAbierta(s) || !await cambiarPases(s.id,habilitar)) return fail(409,{error:'La votación ya terminó.'});
+    if (habilitar) redirect(303,'/agrupamientos/'+s.id+'/votar?enlaces=1#enlaces');
+    return {ok:'Se desactivaron los enlaces anteriores.'};
   },
-
-  cambiarEstado: async ({ request, locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
-    const fd = await request.formData();
-    const estado = fd.get('estado')?.toString() === 'cerrada' ? 'cerrada' : 'abierta';
-    await editarSesion(sesion.id, { estado });
-    return { ok: true };
+  cerrar:async({locals,params,request})=>{
+    const {sesion:s,usuarioId:uid}=await exigirSesion(locals.usuario,params.id,'gestionar');
+    const f=await request.formData();
+    const simular=f.get('simular')==='si';
+    if (simular && (env.LEGAJO_DEMO_ALOJADA!=='1'||!(await esAdmin(uid))||s.tipo==='legado'||!votacionAbierta(s)))
+      return fail(403,{error:'Esta acción es solo para la demo.'});
+    const {activos}=await participantes(s);
+    const d=s.tipo==='legado'?await divisionDe(s.cursoMoodleId):null;
+    if (s.tipo==='legado' && (!d || !await gestionaBancos(uid,d) ||
+      !await mismaMatricula([d.cursoBaseId,s.cursoMoodleId]).catch(()=>false)))
+      return fail(403,{error:'Verificá la matrícula de la división y tus permisos.'});
+    try {
+      await cerrar(s.id,activos,{simular,parcial:f.get('parcial')==='si',division:d??undefined,hasta:String(f.get('hasta')??'')});
+    } catch(e) {if (e instanceof Aviso) return fail(400,{error:e.message}); throw e;}
+    redirect(303,'/agrupamientos/'+s.id);
   },
-
-  generarToken: async ({ locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
-    await generarTokenVoto(sesion.id);
-    return { ok: true };
-  },
-
-  quitarToken: async ({ locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
-    await quitarTokenVoto(sesion.id);
-    return { ok: true };
-  },
-
-  eliminarVoto: async ({ request, locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
-    const fd = await request.formData();
-    const votoId = parseInt(fd.get('votoId')?.toString() ?? '0', 10);
-    if (votoId) await eliminarVoto(sesion.id, votoId);
-    return { ok: true };
-  },
-
-  // Votos de prueba: contaminan el sociograma real (y el legajo), solo admin.
-  generarAleatorio: async ({ locals, params }) => {
-    const { sesion, usuarioId } = await exigirSesion(locals.usuario, params.id, 'gestionar');
-    if (!(await esAdmin(usuarioId))) error(403, 'Solo un administrador puede generar votos de prueba.');
-    const roster: AlumnoRef[] = (await listarAlumnosDeCurso(sesion.cursoMoodleId).catch(() => []))
-      .map((u) => ({ id: u.id, nombre: u.fullname }));
-    const generados = await generarVotosAleatorios(sesion.id, roster, sesion.cantidadEvaluar, modoDe(sesion));
-    return { ok: true, generados };
-  },
-
-  vaciarVotos: async ({ locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
-    await eliminarTodosLosVotos(sesion.id);
-    return { ok: true };
-  },
-
-  // Sintonía docente: quiénes cree que van a quedar menos/más elegidos.
-  guardarPrediccion: async ({ request, locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
-    const fd = await request.formData();
-    const roster = (await listarAlumnosDeCurso(sesion.cursoMoodleId).catch(() => [])).map((u) => u.id);
-    const enCurso = new Set(roster);
-    const ids = (k: string) =>
-      [...new Set(fd.getAll(k).map((v) => Number(v)))].filter((n) => enCurso.has(n)).slice(0, 6);
-    const menosElegidos = ids('menos');
-    const masElegidos = ids('mas');
-    if (menosElegidos.length === 0 && masElegidos.length === 0)
-      return fail(400, { error: 'Marcá al menos un alumno en la predicción.' });
-    await editarSesion(sesion.id, {
-      prediccionJson: JSON.stringify({ menosElegidos, masElegidos, fecha: new Date().toISOString() })
-    });
-    return { ok: true };
-  },
-
-  borrarPrediccion: async ({ locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
-    await editarSesion(sesion.id, { prediccionJson: null });
-    return { ok: true };
-  },
-
-  eliminarSesion: async ({ locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
-    await eliminarSesion(sesion.id);
-    throw redirect(303, '/agrupamientos');
+  finalizar:async({locals,params,request})=>{
+    const {sesion:s}=await exigirSesion(locals.usuario,params.id,'gestionar');
+    const f=await request.formData();
+    if (f.get('confirmar')!=='si') return fail(400,{error:'Confirmá antes de continuar.'});
+    try { await finalizar(s.id,f.get('conResultado')==='si'); }
+    catch(e){if (e instanceof Aviso) return fail(409,{error:e.message}); throw e;}
+    redirect(303,'/agrupamientos/'+s.id);
   }
 };

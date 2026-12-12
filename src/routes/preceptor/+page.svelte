@@ -11,6 +11,7 @@
 <div class="space-y-3">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-xl font-bold text-gray-900">Preceptoría</h1>
+    <a class="btn-secondary print:hidden" href="/agrupamientos?tipo=bancos">Bancos del curso</a>
     <a class="rounded-lg bg-indigo-700 px-4 py-3 text-sm font-semibold text-white print:hidden"
       href="/preceptor/faltas/nueva">Registrar falta</a>
   </div>

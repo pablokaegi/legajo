@@ -2,6 +2,8 @@
   // Grupos en grande: una agrupación guardada (con sus roles) o grupos al azar
   // armados en el momento. Solo nombres y roles: nada del análisis.
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
+  import { untrack } from 'svelte';
 
   interface Miembro { id: number; nombre: string; rol?: string | null }
   interface Agrupacion { id: number; nombre: string; modo: string; sesion: string; grupos: Miembro[][] }
@@ -12,7 +14,10 @@
   }
   let { agrupaciones, azar, azarTamano }: Props = $props();
 
-  let elegida = $state<number | null>(null);
+  let elegida = $state<number | null>(untrack(() => {
+    const id = Number(page.url.searchParams.get('equipo'));
+    return agrupaciones.some(a=>a.id===id) ? id : null;
+  }));
   let actual = $derived<Miembro[][] | null>(
     azar ?? (elegida != null ? agrupaciones.find((a) => a.id === elegida)?.grupos ?? null : null)
   );

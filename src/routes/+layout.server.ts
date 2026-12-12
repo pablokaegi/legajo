@@ -7,7 +7,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
   const isApiRoute = url.pathname.startsWith('/api');
   // Páginas públicas por token (sin cuenta): votación de alumnos desde el
   // celular y subida de autorizaciones de salidas por las familias.
-  const isPublicRoute = url.pathname.startsWith('/votar/') || url.pathname.startsWith('/autorizar/');
+  const isPublicRoute = /^\/(votar|autorizar|responder-agrupacion)\//.test(url.pathname);
 
   if (isApiRoute || isPublicRoute) {
     return { usuario: null, institucion: identidadInstitucional() };

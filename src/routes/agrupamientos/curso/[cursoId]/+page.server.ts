@@ -5,8 +5,10 @@ import {
   modoDe,
   evaluacionesPorModo
 } from '$lib/server/services/agrupamientos.js';
-import { listarAlumnosDeCurso } from '$lib/server/services/cursos.js';
-import { puedeVerCurso, veTodasLasSesionesDeCurso } from '$lib/server/services/authz.js';
+import { matriculaComprobada } from '$lib/server/services/perfilAlumnos.js';
+import { nombresVisibles, padronActivo } from '$lib/server/agrupamientos/muestra.js';
+import { votosActivos } from '$lib/server/agrupamientos/seguimiento.js';
+import { puedeVerEvidenciasDeGabinete } from '$lib/server/services/authz.js';
 import { exigirStaff } from '$lib/server/agrupamientos/acceso.js';
 import { construirGrafo } from '$lib/server/agrupamientos/grafo.js';
 import { analizarRelacionesSociales } from '$lib/server/agrupamientos/analizar.js';
@@ -26,29 +28,26 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const usuarioId = await exigirStaff(locals.usuario);
   const cursoId = Number(params.cursoId);
   if (!Number.isInteger(cursoId) || cursoId <= 0) error(400, 'Curso inválido');
-  if (!(await puedeVerCurso(usuarioId, cursoId))) error(403, 'No tenés acceso a este curso.');
-
-  const verTodas = await veTodasLasSesionesDeCurso(usuarioId, cursoId);
+  if (!(await puedeVerEvidenciasDeGabinete(usuarioId, cursoId))) error(403, 'Análisis reservado a gabinete.');
   const sesiones = (await listarSesionesDelCurso(cursoId)).filter(
-    (s) => verTodas || s.createdBy === usuarioId
+    (s) => s.criterio==='afinidad' && s.tipo!=='trabajo' && s.estado==='cerrada' && (!s.finalizado || !!s.grupoId)
   );
   if (sesiones.length === 0) error(404, 'No hay sesiones de este curso que puedas ver.');
 
-  const roster = (await listarAlumnosDeCurso(cursoId).catch(() => [])).map((u) => ({
-    id: u.id,
-    nombre: u.fullname
-  }));
+  const actuales = await matriculaComprobada(cursoId);
 
   const columnas: {
     id: number; titulo: string; fecha: string; modo: string; votos: number;
     participacion: number; reciprocidad: number; sinElecciones: number; acompanar: number;
     clima: string;
   }[] = [];
-  const nombres = new Map<number, string>(roster.map((a) => [a.id, a.nombre]));
+  const nombres = new Map<number, string>();
   const celdas = new Map<number, (Celda | null)[]>();
 
   for (const [k, s] of sesiones.entries()) {
-    const votos = await listarVotos(s.id);
+    const roster = nombresVisibles(padronActivo(s, actuales));
+    for (const a of roster) nombres.set(a.id, a.nombre);
+    const votos = votosActivos(await listarVotos(s.id), roster);
     const g = construirGrafo(votos, roster, modoDe(s));
     const an = analizarRelacionesSociales(g);
     const acomp = new Set(an?.paraAcompanar.map((p) => p.id) ?? []);
@@ -65,7 +64,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       clima: an?.climaGrupal ?? 'sin_datos'
     });
     for (const m of an?.metricas ?? []) {
-      if (!nombres.has(m.id)) nombres.set(m.id, m.nombre);
+      if (!nombres.has(m.id)) continue;
       const fila = celdas.get(m.id) ?? Array.from({ length: sesiones.length }, () => null);
       fila[k] = m.exposicion > 0
         ? { recibidas: m.recibidas, exposicion: m.exposicion, mutuas: m.mutuas, acompanar: acomp.has(m.id) }

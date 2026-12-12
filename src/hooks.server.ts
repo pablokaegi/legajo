@@ -30,7 +30,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   // Headers de seguridad
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
-  if (/^\/(autorizar|preceptor|institucional|observaciones|gabinete|api)(\/|$)/.test(event.url.pathname)) {
+  if (/^\/(autorizar|preceptor|institucional|observaciones|gabinete|api|votar|responder-agrupacion|agrupamientos|aula|pizarra)(\/|$)/.test(event.url.pathname)) {
     // Conservar el origen en formularios internos y omitir la referencia al salir del sitio.
     response.headers.set('Referrer-Policy', 'same-origin');
     response.headers.set('Cache-Control', 'private, no-store');

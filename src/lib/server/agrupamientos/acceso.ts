@@ -19,8 +19,10 @@ export async function exigirStaff(usuario: App.Locals['usuario']): Promise<numbe
 
 /**
  * Carga la sesión del parámetro de ruta y verifica el permiso pedido:
- * - 'ver': quien la creó, o preceptoría/dirección/admin.
- * - 'gestionar': quien la creó, o dirección/admin.
+ * - 'ver': supervisión del curso o gestión de la distribución.
+ * - 'gestionar': preceptoría y docentes de la división en bancos.
+ *   En trabajos, docente responsable o administración.
+ * Los permisos de gabinete se verifican aparte en cada vista reservada.
  */
 export async function exigirSesion(
   usuario: App.Locals['usuario'],

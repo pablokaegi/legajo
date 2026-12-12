@@ -1,4 +1,5 @@
-import { fail } from '@sveltejs/kit';
+import { puedeVerEvidenciasDeGabinete } from '$lib/server/services/authz.js';
+import { error, redirect, fail } from '@sveltejs/kit';
 import {
   listarVotos,
   listarGrupos,
@@ -22,8 +23,9 @@ import {
 } from '$lib/server/agrupamientos/roles.js';
 import { generarTutorias, type MiembroTutoria } from '$lib/server/agrupamientos/tutoria.js';
 import { exigirSesion } from '$lib/server/agrupamientos/acceso.js';
-import { listarAlumnosDeCurso } from '$lib/server/services/cursos.js';
-import { obtenerConducta, obtenerNotasMoodle } from '$lib/server/services/perfilAlumnos.js';
+import { nombresVisibles, padronActivo } from '$lib/server/agrupamientos/muestra.js';
+import { votosActivos } from '$lib/server/agrupamientos/seguimiento.js';
+import { matriculaComprobada, obtenerConducta, obtenerNotasMoodle } from '$lib/server/services/perfilAlumnos.js';
 import { generarEmparejamientos } from '$lib/server/agrupamientos/emparejar.js';
 import { generarGruposEquilibrados } from '$lib/server/agrupamientos/gruposTrabajo.js';
 import {
@@ -37,13 +39,14 @@ import type { PageServerLoad, Actions } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
   const { sesion, usuarioId } = await exigirSesion(locals.usuario, params.id, 'ver');
+  if (sesion.tipo !== 'legado' || !(await puedeVerEvidenciasDeGabinete(usuarioId,sesion.cursoMoodleId)))
+    redirect(303,'/agrupamientos/'+sesion.id);
   const id = sesion.id;
   const puedeGestionar = await puedeGestionarSesion(usuarioId, sesion);
   const modo = modoDe(sesion);
 
-  const roster: AlumnoRef[] = (await listarAlumnosDeCurso(sesion.cursoMoodleId).catch(() => []))
-    .map((u) => ({ id: u.id, nombre: u.fullname }));
-  const votos = await listarVotos(id);
+  const roster = nombresVisibles(padronActivo(sesion, await matriculaComprobada(sesion.cursoMoodleId)));
+  const votos = votosActivos(await listarVotos(id), roster);
   const grafo = construirGrafo(votos, roster, modo);
 
   const tamRaw = parseInt(url.searchParams.get('tamano') ?? '4', 10);
@@ -54,7 +57,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const afinidad = generarEmparejamientos(grafo, { tamano });
   const heterogeneo = generarGruposEquilibrados(grafo, { tamano });
   const aleatorio = agruparAlAzar(grafo, tamano, semilla);
-  const guardados = await listarGrupos(id);
+  const guardados = await listarGrupos(sesion, roster);
 
   // Modo rendimiento: se calcula sólo cuando se pide (consulta notas de Moodle).
   let rendimiento: {
@@ -104,7 +107,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   };
 
   // Conducta (datos de legajo, consulta local rápida) — para el perfil del curso.
-  const conductaMap = await obtenerConducta(roster.map((a) => a.id));
+  const conductaMap = await obtenerConducta(sesion.cursoMoodleId, roster.map((a) => a.id));
   const conducta = roster.map((a) => ({ ...a, ...conductaMap.get(a.id)! }));
 
   return {
@@ -132,15 +135,16 @@ const MODOS = new Set(['afinidad', 'rendimiento', 'heterogeneo', 'aleatorio', 'm
 
 export const actions: Actions = {
   guardar: async ({ request, locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
+    const { sesion, usuarioId } = await exigirSesion(locals.usuario, params.id, 'gestionar');
+    if (sesion.tipo !== 'legado' || !(await puedeVerEvidenciasDeGabinete(usuarioId,sesion.cursoMoodleId)))
+      error(403,'La distribución oficial se gestiona desde el curso.');
     const fd = await request.formData();
     const nombre = ((fd.get('nombre') as string)?.trim() || 'Agrupación').slice(0, 200);
     const modoRaw = (fd.get('modo') as string) || 'afinidad';
     const modo = MODOS.has(modoRaw) ? modoRaw : 'manual';
 
     // Solo alumnos del curso, cada uno una vez, con el nombre del padrón.
-    const roster: AlumnoRef[] = (await listarAlumnosDeCurso(sesion.cursoMoodleId).catch(() => []))
-      .map((u) => ({ id: u.id, nombre: u.fullname }));
+    const roster = padronActivo(sesion, await matriculaComprobada(sesion.cursoMoodleId));
     if (roster.length === 0) return fail(503, { error: 'No se pudo obtener la lista del curso.' });
     const porId = new Map(roster.map((a) => [a.id, a]));
 
@@ -174,7 +178,7 @@ export const actions: Actions = {
     // toman del formulario.
     let aGuardar: (AlumnoRef & { rol?: RolId })[][] = grupos;
     if (fd.get('conRoles') === '1' && modo !== 'ubicacion' && modo !== 'tutoria') {
-      const votos = await listarVotos(sesion.id);
+      const votos = votosActivos(await listarVotos(sesion.id), roster);
       const grafo = construirGrafo(votos, roster, modoDe(sesion));
       const ctx = await contextoRoles(sesion.cursoMoodleId, analizarRelacionesSociales(grafo));
       aGuardar = asignarRoles(grupos, ctx);
@@ -182,28 +186,39 @@ export const actions: Actions = {
     const colRaw = parseInt(fd.get('columnas')?.toString() ?? '', 10);
     const meta = modo === 'ubicacion' && !isNaN(colRaw) ? { columnas: Math.max(1, Math.min(6, colRaw)) } : null;
 
-    await guardarGrupos(sesion.id, nombre, modo, aGuardar, meta);
+    if (!(await guardarGrupos(sesion, nombre, modo, aGuardar, meta))) return cambioDeSesion();
     return { ok: true };
   },
 
   // Evaluación local: después de usar la agrupación, ¿cómo funcionó?
   evaluar: async ({ request, locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
+    const { sesion, usuarioId } = await exigirSesion(locals.usuario, params.id, 'gestionar');
+    if (sesion.tipo !== 'legado' || !(await puedeVerEvidenciasDeGabinete(usuarioId,sesion.cursoMoodleId)))
+      error(403,'La distribución oficial se gestiona desde el curso.');
     const fd = await request.formData();
-    const grupoId = parseInt(fd.get('grupoId')?.toString() ?? '0', 10);
+    const grupoId = Number(fd.get('grupoId'));
     const ev = fd.get('evaluacion')?.toString() ?? '';
     const evaluacion = (EVALUACIONES as string[]).includes(ev) ? (ev as EvaluacionAgrupacion) : null;
     const nota = (fd.get('nota')?.toString().trim() || '').slice(0, 1000) || null;
-    if (!grupoId) return fail(400, { error: 'Agrupación inválida.' });
-    await evaluarGrupos(sesion.id, grupoId, evaluacion, evaluacion ? nota : null);
+    if (!Number.isSafeInteger(grupoId) || grupoId <= 0) return fail(400, { error: 'Agrupación inválida.' });
+    const roster = padronActivo(sesion, await matriculaComprobada(sesion.cursoMoodleId));
+    if (!(await evaluarGrupos(sesion, roster, grupoId, evaluacion, evaluacion ? nota : null))) return cambioDeSesion();
     return { ok: true };
   },
 
   eliminar: async ({ request, locals, params }) => {
-    const { sesion } = await exigirSesion(locals.usuario, params.id, 'gestionar');
+    const { sesion, usuarioId } = await exigirSesion(locals.usuario, params.id, 'gestionar');
+    if (sesion.tipo !== 'legado' || !(await puedeVerEvidenciasDeGabinete(usuarioId,sesion.cursoMoodleId)))
+      error(403,'La distribución oficial se gestiona desde el curso.');
     const fd = await request.formData();
-    const grupoId = parseInt(fd.get('grupoId')?.toString() ?? '0', 10);
-    if (grupoId) await eliminarGrupos(sesion.id, grupoId);
+    const grupoId = Number(fd.get('grupoId'));
+    if (!Number.isSafeInteger(grupoId) || grupoId <= 0) return fail(400, { error: 'Agrupación inválida.' });
+    const roster = padronActivo(sesion, await matriculaComprobada(sesion.cursoMoodleId));
+    if (!(await eliminarGrupos(sesion, roster, grupoId))) return cambioDeSesion();
     return { ok: true };
   }
 };
+
+function cambioDeSesion() {
+  return fail(409, { error: 'La agrupación cambió o ya no está disponible. Actualizá la página.' });
+}

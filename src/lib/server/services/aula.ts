@@ -1,119 +1,117 @@
-// Planos del aula: cómo quedaron sentados los alumnos de cada curso.
-// Un plano es una lista de bancos; cada banco, una lista de asientos
-// (alumno o lugar libre). Hay un plano "vigente" por curso y un historial.
-
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
-import { aulaPlanos } from '../db/schema.js';
-import type { AlumnoRef } from '../agrupamientos/tipos.js';
+import { aulaPlanos as p, agrupamientoSesiones as s, agrupamientoVotos as v } from '../db/schema.js';
+import { divisionDe, divisiones, type Division } from '../agrupamientos/divisiones.js';
+import { hoyDeClase } from '../../informes/fecha.js';
+import type { AlumnoRef, VotoParsed } from '../agrupamientos/tipos.js';
 
 export type Asiento = AlumnoRef | null;
 export type Banco = Asiento[];
 
-// El plano conserva la posición. Solo el padrón activo del curso aporta los nombres
-// que pueden proyectarse o mostrarse al gabinete. Las bajas dejan el lugar libre.
+// El plano solo fija posiciones. Los nombres autorizados provienen del curso
+// consultado en Moodle, incluso cuando el plano es común a varias materias.
 export function parseBancos(raw: string, padron: AlumnoRef[]): Banco[] {
   try {
-    const arr = JSON.parse(raw);
-    if (!Array.isArray(arr)) return [];
+    const lista: unknown = JSON.parse(raw);
+    if (!Array.isArray(lista)) return [];
     const actuales = new Map(padron.map(({ id, nombre }) => [id, { id, nombre }]));
-    return arr
-      .filter(Array.isArray)
-      .map((b: unknown[]) =>
-        b.map((s) => {
-          if (!s || typeof s !== 'object' || !('id' in s)) return null;
-          if (typeof s.id !== 'number' && typeof s.id !== 'string') return null;
-          return actuales.get(Number(s.id)) ?? null;
-        })
-      );
+    const bancos: Banco[] = [];
+    for (const banco of lista) {
+      if (!Array.isArray(banco) || !banco.length || banco.length > 2) return [];
+      bancos.push(banco.map((a: unknown) => {
+        if (!a || typeof a !== 'object' || !('id' in a)) return null;
+        if (typeof a.id !== 'number' && typeof a.id !== 'string') return null;
+        const id = Number(a.id);
+        const alumno = actuales.get(id);
+        actuales.delete(id);
+        return alumno ?? null;
+      }));
+    }
+    return bancos;
   } catch {
     return [];
   }
 }
 
-export async function listarPlanos(cursoMoodleId: number) {
-  return db
-    .select()
-    .from(aulaPlanos)
-    .where(eq(aulaPlanos.cursoMoodleId, cursoMoodleId))
-    .orderBy(desc(aulaPlanos.createdAt));
+// Tanto una recuperación del histórico como un plano nuevo deben estar
+// publicados como bancos y tener una sesión activa del mismo curso base.
+async function vigentes(bases: number[]) {
+  const hoy = hoyDeClase();
+  return db.select({
+    cursoMoodleId: p.cursoMoodleId, columnas: p.columnas, bancosJson: p.bancosJson,
+    sesionId: s.id, divisionId: s.divisionId, fecha: sql<string>`date_format(${s.fecha}, '%Y-%m-%d')`,
+    hasta: s.hasta
+  }).from(p)
+    .innerJoin(s, and(eq(p.sesionId, s.id), eq(s.cursoMoodleId, p.cursoMoodleId)))
+    .where(and(inArray(p.cursoMoodleId, bases), eq(p.vigente, true), eq(p.origen, 'votacion'),
+      eq(s.tipo, 'bancos'), eq(s.estado, 'cerrada'), isNotNull(s.grupoId),
+      eq(s.finalizado, false), lte(s.fecha, hoy), gte(s.hasta, hoy)))
+    .orderBy(desc(s.fecha), desc(p.createdAt), desc(p.id));
 }
 
-export async function obtenerPlano(cursoMoodleId: number, id: number) {
-  const [p] = await db
-    .select()
-    .from(aulaPlanos)
-    .where(and(eq(aulaPlanos.id, id), eq(aulaPlanos.cursoMoodleId, cursoMoodleId)))
-    .limit(1);
-  return p ?? null;
+type Plano = Awaited<ReturnType<typeof vigentes>>[number];
+
+function buscar(planos: Plano[], division: Division) {
+  return planos.find(p => p.cursoMoodleId === division.cursoBaseId && p.divisionId === division.id) ?? null;
 }
 
-export async function planoVigente(cursoMoodleId: number) {
-  const [p] = await db
-    .select()
-    .from(aulaPlanos)
-    .where(and(eq(aulaPlanos.cursoMoodleId, cursoMoodleId), eq(aulaPlanos.vigente, true)))
-    .orderBy(desc(aulaPlanos.createdAt))
-    .limit(1);
-  return p ?? null;
+export async function aulaDe(materia: number) {
+  const division = await divisionDe(materia);
+  const plano = division ? buscar(await vigentes([division.cursoBaseId]), division) : null;
+  return { division, plano };
 }
 
-/** Guarda un plano nuevo y lo deja como vigente del curso. */
-export async function guardarPlano(data: {
-  cursoMoodleId: number;
-  cursoNombre: string;
-  nombre: string;
-  columnas: number;
-  bancos: Banco[];
-  origen: string;
-  sesionId: number | null;
-  createdBy: number;
-}): Promise<number> {
-  await db.update(aulaPlanos).set({ vigente: false }).where(eq(aulaPlanos.cursoMoodleId, data.cursoMoodleId));
-  const [res] = await db.insert(aulaPlanos).values({
-    cursoMoodleId: data.cursoMoodleId,
-    cursoNombre: data.cursoNombre,
-    nombre: data.nombre,
-    columnas: data.columnas,
-    bancosJson: JSON.stringify(data.bancos),
-    origen: data.origen,
-    sesionId: data.sesionId,
-    vigente: true,
-    createdBy: data.createdBy
-  });
-  return Number((res as { insertId: number }).insertId);
+export async function planoVigente(materia: number) {
+  return (await aulaDe(materia)).plano;
 }
 
-export async function marcarVigente(cursoMoodleId: number, id: number) {
-  await db.update(aulaPlanos).set({ vigente: false }).where(eq(aulaPlanos.cursoMoodleId, cursoMoodleId));
-  await db
-    .update(aulaPlanos)
-    .set({ vigente: true })
-    .where(and(eq(aulaPlanos.id, id), eq(aulaPlanos.cursoMoodleId, cursoMoodleId)));
+export async function votacionDeBancos(division: Division) {
+  const hoy = hoyDeClase();
+  const [sesion] = await db.select().from(s).where(and(
+    eq(s.tipo, 'bancos'), eq(s.divisionId, division.id), eq(s.cursoMoodleId, division.cursoBaseId),
+    eq(s.estado, 'abierta'), eq(s.finalizado, false), lte(s.fecha, hoy), gte(s.hasta, hoy)
+  )).limit(1);
+  return sesion ?? null;
 }
 
-export async function eliminarPlano(cursoMoodleId: number, id: number) {
-  await db.delete(aulaPlanos).where(and(eq(aulaPlanos.id, id), eq(aulaPlanos.cursoMoodleId, cursoMoodleId)));
+// Un sorteo rápido no necesita leer nombres, puntajes ni votos de otras materias.
+export async function restriccionesDeTrabajo(cursoId: number, uid: number, verTodas: boolean): Promise<VotoParsed[]> {
+  const hoy = hoyDeClase();
+  const filas = await db.select({ votanteMoodleId: v.votanteMoodleId, bloqueadoMoodleId: v.bloqueadoMoodleId })
+    .from(s).innerJoin(v, eq(s.id, v.sesionId))
+    .where(and(eq(s.cursoMoodleId, cursoId), eq(s.tipo, 'trabajo'), eq(s.finalizado, false),
+      lte(s.fecha, hoy), gte(s.hasta, hoy), isNotNull(v.bloqueadoMoodleId),
+      verTodas ? undefined : eq(s.createdBy, uid)));
+  return filas.map(f => ({ ...f, votanteNombre: '', bloqueadoNombre: null, calificaciones: [] }));
 }
 
-/** Con quién comparte banco un alumno en los planos vigentes (para el legajo/ficha). */
-export async function companerosDeBanco(alumnoMoodleId: number, cursos: {id: number; alumnos: AlumnoRef[]}[]) {
+type Curso = { id: number; nombre?: string; alumnos: AlumnoRef[] };
+
+/** La ficha de gabinete recibe solo materias permitidas con matrícula verificada. */
+export async function companerosDeBanco(alumnoMoodleId: number, cursos: Curso[]) {
   if (!cursos.length) return null;
-  const padrones = new Map(cursos.map(c => [c.id, c.alumnos]));
-  const vigentes = await db.select().from(aulaPlanos).where(and(
-    eq(aulaPlanos.vigente, true), inArray(aulaPlanos.cursoMoodleId, [...padrones.keys()])
-  ));
-  for (const p of vigentes) {
-    const bancos = parseBancos(p.bancosJson, padrones.get(p.cursoMoodleId) ?? []);
-    const i = bancos.findIndex((b) => b.some((s) => s?.id === alumnoMoodleId));
-    if (i >= 0) {
-      return {
-        cursoNombre: p.cursoNombre,
-        cursoMoodleId: p.cursoMoodleId,
-        banco: i + 1,
-        companeros: bancos[i].filter((s): s is AlumnoRef => s != null && s.id !== alumnoMoodleId)
-      };
-    }
+  const porMateria = new Map<number, Division>();
+  for (const d of await divisiones()) for (const id of d.materias) porMateria.set(id, d);
+  const bases = new Set(cursos.flatMap(c => {
+    const division = porMateria.get(c.id);
+    return division ? [division.cursoBaseId] : [];
+  }));
+  if (!bases.size) return null;
+  const planos = await vigentes([...bases]);
+  for (const curso of cursos) {
+    const division = porMateria.get(curso.id);
+    if (!division) continue;
+    const p = buscar(planos, division);
+    if (!p) continue;
+    const bancos = parseBancos(p.bancosJson, curso.alumnos);
+    const i = bancos.findIndex(b => b.some(a => a?.id === alumnoMoodleId));
+    if (i < 0) continue;
+    return {
+      cursoNombre: curso.nombre ?? division.nombre,
+      cursoMoodleId: curso.id,
+      banco: i + 1,
+      companeros: bancos[i].filter((a): a is AlumnoRef => a !== null && a.id !== alumnoMoodleId)
+    };
   }
   return null;
 }

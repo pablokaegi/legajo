@@ -24,7 +24,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const cursosPermitidos = ambito?.map(c => c.id) ?? null;
   const [legajo, agrupamientos, casos, banco] = await Promise.all([
     obtenerLegajoAlumno(alumnoId, { usuarioId, verTodas, cursosPermitidos }),
-    obtenerHistorialAgrupamientosDeAlumno(alumnoId, cursosPermitidos).catch(() => []),
+    obtenerHistorialAgrupamientosDeAlumno(alumnoId, cursosPermitidos, true).catch(() => []),
     listarCasos({ alumnoMoodleId: alumnoId }, ambito),
     companerosDeBanco(alumnoId, cursos).catch(() => null)
   ]);

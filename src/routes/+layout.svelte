@@ -38,7 +38,7 @@
   <link rel="manifest" href={data.institucion.manifiesto} />
 </svelte:head>
 
-{#if data.usuario && !page.url.pathname.startsWith('/autorizar/') && !page.url.pathname.startsWith('/votar/') && !page.url.pathname.startsWith('/pizarra')}
+{#if data.usuario && !/^\/(autorizar|votar|responder-agrupacion|pizarra|agrupamientos\/\d+\/votar)(\/|$)/.test(page.url.pathname)}
   <div class="min-h-screen bg-gray-50 flex flex-col" data-marca={data.institucion.alere ? 'alere' : undefined}>
     <!-- Header -->
     <header class="print:hidden bg-indigo-600 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-10 shadow-md">

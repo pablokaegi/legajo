@@ -1,124 +1,99 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
-
-  let { data, form } = $props();
-
-  let cursoSeleccionado = $state<{ id: number; nombre: string } | null>(null);
-  let titulo = $state('');
-  let fecha = $state(new Date().toISOString().split('T')[0]);
-  let notas = $state('');
-  let guardando = $state(false);
-  let paso = $state(1);
-
-  function seleccionarCurso(id: number, nombre: string) {
-    cursoSeleccionado = { id, nombre };
-    if (!titulo) titulo = `Sociograma — ${nombre}`;
-    paso = 2;
-  }
+  import { untrack } from 'svelte';
+  import type { PageProps } from './$types';
+  let { data,form }:PageProps=$props();
+  let bancos=$derived(data.tipo==='bancos');
+  let criterio=$state('afinidad');
+  let fecha=$state(untrack(()=>data.hoy));
+  let base=$state(untrack(()=>data.disponibles[0]?.id));
+  let enviando=$state(false);
+  let division=$derived((data.divisiones.find(d=>d.actual)??data.divisiones[0])?.id);
+  let materia=$derived((data.materias.find(m=>m.id===data.curso)??data.materias[0])?.id);
 </script>
 
-<svelte:head><title>Nueva sesión de agrupamiento — Legajo</title></svelte:head>
-
-<div class="space-y-4">
-  <div class="flex items-center gap-2">
-    <a href="/agrupamientos" class="text-indigo-600 text-sm hover:underline">← Agrupamientos</a>
-    <h2 class="text-lg font-bold text-gray-900">Nueva sesión</h2>
-  </div>
-
-  {#if form?.error}
-    <div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{form.error}</div>
-  {/if}
-
-  <!-- Paso 1: seleccionar curso -->
-  {#if paso === 1}
-    <p class="text-sm font-medium text-gray-700">Seleccioná el curso</p>
-    {#if data.cursos.length === 0}
-      <div class="card text-center py-8"><p class="text-gray-500 text-sm">No hay cursos disponibles</p></div>
-    {:else}
-      <div class="space-y-2">
-        {#each data.cursos as curso}
-          <button
-            onclick={() => seleccionarCurso(curso.id, curso.displayname || curso.fullname)}
-            class="card w-full text-left hover:border-indigo-300 transition-colors"
-          >
-            <p class="font-medium text-gray-900">{curso.displayname || curso.fullname}</p>
-            <p class="text-xs text-gray-400">{curso.shortname}</p>
-          </button>
-        {/each}
-      </div>
-    {/if}
-  {/if}
-
-  <!-- Paso 2: datos de la sesión -->
-  {#if paso === 2}
-    <div class="bg-indigo-50 rounded-lg px-3 py-2 text-sm">
-      <strong class="text-indigo-700">{cursoSeleccionado?.nombre}</strong>
-      <button onclick={() => (paso = 1)} class="ml-2 text-xs text-gray-400 hover:text-gray-700">(cambiar)</button>
-    </div>
-
-    <form
-      method="POST"
-      use:enhance={() => {
-        guardando = true;
-        return async ({ update }) => {
-          await update();
-          guardando = false;
-        };
-      }}
-      class="space-y-4"
-    >
-      <input type="hidden" name="cursoMoodleId" value={cursoSeleccionado?.id} />
-      <input type="hidden" name="cursoNombre" value={cursoSeleccionado?.nombre} />
-
-      <div>
-        <label class="form-label" for="titulo">Título</label>
-        <input id="titulo" type="text" name="titulo" bind:value={titulo} maxlength="200" class="form-input" required />
-      </div>
-
-      <div>
-        <label class="form-label" for="fecha">Fecha</label>
-        <input id="fecha" type="date" name="fecha" bind:value={fecha} class="form-input" required />
-      </div>
-
-      <div>
-        <label class="form-label" for="elecciones">¿Cuántos compañeros puede elegir cada alumno?</label>
-        <select id="elecciones" name="cantidadEvaluar" class="form-input">
-          {#each [1, 2, 3, 4, 5] as n}
-            <option value={n} selected={n === 3}>Hasta {n}</option>
+<svelte:head><title>{bancos?'Distribuir bancos':'Crear equipos'} · Legajo</title></svelte:head>
+<section class="mx-auto max-w-2xl space-y-4">
+  <a class="text-sm font-medium text-indigo-700" href="/agrupamientos">← Agrupamientos</a>
+  <header class="space-y-1">
+    <p class="text-xs font-bold uppercase tracking-wider text-indigo-700">{bancos?'Preceptoría y docentes · Por curso':'Docentes · Por materia'}</p>
+    <h1 class="text-2xl font-bold text-gray-900">{bancos?'Distribuir los bancos':'Armar equipos de trabajo'}</h1>
+    <p class="text-sm text-gray-600">{bancos?'El curso comparte un solo plano durante el período elegido. Podés abrir la votación antes del primer día.':'Elegí cuántos estudiantes trabajarán juntos y cómo formar los equipos.'}</p>
+  </header>
+  {#if form?.error}<p role="alert" class="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{form.error}</p>{/if}
+  {#if data.caido}<p role="alert">No se pudo verificar la matrícula en Moodle. Volvé a intentar.</p>
+  {:else if bancos && !data.divisiones.length}
+    <p class="card text-sm">{data.admin?'Vinculá las materias del curso una sola vez para empezar.':'Pedile a administración que vincule las materias de tu curso y revise tus permisos.'}</p>
+  {:else if !bancos && !data.materias.length}
+    <p class="card">Esta opción está disponible para docentes de la materia y administración.</p>
+  {:else}
+    <form method="POST" action="?/crear" class="card space-y-4" use:enhance={()=>{enviando=true;return async({update})=>{enviando=false;await update({reset:false})}}}>
+      <input type="hidden" name="tipo" value={data.tipo}/>
+      {#if bancos}
+        <label>Curso y división<select class="form-input w-full" name="division" bind:value={division} required>
+          {#each data.divisiones as d}<option value={d.id}>{d.nombre}</option>{/each}
+        </select></label>
+        <input type="hidden" name="criterio" value="afinidad"/><input type="hidden" name="tamano" value="2"/>
+      {:else}
+        <label>Materia<select name="materia" class="form-input w-full" bind:value={materia} required>
+          {#each data.materias as m}<option value={m.id}>{m.nombre}</option>{/each}
+        </select></label>
+        <label>Máximo de integrantes por equipo<select class="form-input w-full" name="tamano">
+          {#each [2,3,4,5,6,7,8,9,10] as n}<option value={n} selected={n===4}>{n}</option>{/each}
+        </select></label>
+        <fieldset><legend class="mb-2 text-sm font-bold">Cómo armar los equipos</legend>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {#each [['afinidad','Por votación'],['azar','Al azar'],['desempeno','Por desempeño']] as opcion}
+            <label class="cursor-pointer rounded-xl border p-3 {criterio===opcion[0]?'border-indigo-500 bg-indigo-50':''}">
+              <input type="radio" name="criterio" bind:group={criterio} value={opcion[0]}/> {opcion[1]}
+            </label>
           {/each}
-        </select>
-        <p class="text-xs text-gray-500 mt-1">
-          Cada alumno elige, de toda la lista del curso, con quiénes le gustaría trabajar.
-          Hasta 3 es lo habitual en sociometría.
-        </p>
-      </div>
-
-      <label class="flex items-start gap-2 text-sm text-gray-700">
-        <input type="checkbox" name="permiteBloqueo" value="1" checked class="mt-0.5" />
-        <span>
-          Preguntar también con quién preferirían <strong>no</strong> trabajar esta vez (opcional para el alumno).
-          <span class="block text-xs text-gray-500">
-            Solo se usa para no armar grupos conflictivos; nunca se muestra a los alumnos.
-          </span>
-        </span>
+          </div>
+        </fieldset>
+      {/if}
+      {#if bancos || criterio==='afinidad'}
+        <div class="rounded-xl bg-indigo-50 p-4 text-sm text-indigo-950">
+          <strong>Cada estudiante puntúa a cinco compañeros del 1 al 5.</strong>
+          <p class="mt-1">El sorteo se conserva si vuelve a entrar. Si hay menos de cinco compañeros, aparecen todos. Puede pedir en privado que lo separen de una sola persona del curso.</p>
+          <p class="mt-1">Con el último voto se guardan {bancos?'los bancos en parejas':'los equipos'}. Cada pedido de separación se respeta, incluso si hace falta dejar un lugar libre.</p>
+        </div>
+      {:else if criterio==='desempeno'}
+        <p class="rounded-xl bg-indigo-50 p-3 text-sm">Se combinan distintos niveles según el promedio de tus notas vigentes del año y las actividades con nota visible en Moodle. Las vinculadas cuentan una vez. Quien no tiene notas se incluye sin asignarle un cero. Las notas no se muestran al grupo.</p>
+      {:else}
+        <p class="text-sm text-gray-600">El sorteo distribuye a la clase en equipos de tamaño similar. El resultado se conserva al volver a entrar.</p>
+      {/if}
+      <label>Nombre de {bancos?'la distribución':'la actividad'}
+        <input class="form-input w-full" name="titulo" maxlength="150" required placeholder={bancos?'Ej. Bancos de marzo':'Ej. Investigación sobre el agua'}/>
       </label>
-
-      <div>
-        <label class="form-label" for="notas">Notas <span class="text-gray-400 font-normal">(opcional)</span></label>
-        <textarea
-          id="notas"
-          name="notas"
-          bind:value={notas}
-          rows="3"
-          maxlength="2000"
-          class="form-input resize-none"
-          placeholder="Contexto o consigna de la votación..."
-        ></textarea>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label>Desde<input class="form-input w-full" type="date" name="fecha" bind:value={fecha} required/></label>
+        <label>Hasta inclusive<input class="form-input w-full" type="date" name="hasta" min={fecha>data.hoy?fecha:data.hoy} value={data.hasta} required/></label>
       </div>
-
-      <button type="submit" class="btn-primary w-full" disabled={guardando}>
-        {guardando ? 'Creando...' : 'Crear sesión'}
-      </button>
+      <p class="text-xs text-gray-600">Al terminar el período se habilitan la evaluación del equipo adulto y la encuesta individual.</p>
+      <button class="btn-primary w-full" disabled={enviando}>{enviando?'Preparando…':bancos||criterio==='afinidad'?'Abrir votación':'Generar equipos'}</button>
     </form>
   {/if}
-</div>
+  {#if bancos && data.admin && data.disponibles.length}
+    <details class="card" open={!data.divisiones.length}>
+      <summary class="cursor-pointer font-semibold text-indigo-800">Vincular materias a un curso</summary>
+      <form method="POST" action="?/division" class="mt-3 space-y-4">
+        <label>Nombre del curso y división<input class="form-input w-full" name="nombre" maxlength="100" required placeholder="Ej. 2.º A · Turno mañana"/></label>
+        <label>Matrícula de referencia<select class="form-input w-full" name="base" required bind:value={base}>
+          {#each data.disponibles as c}<option value={c.id}>{c.nombre}</option>{/each}
+        </select></label>
+        <fieldset class="space-y-1"><legend class="text-sm font-semibold">Otras materias de la misma división</legend>
+          {#each data.disponibles.filter(c=>c.id!==base) as c (c.id)}
+            <label class="py-1"><input type="checkbox" name="materias" value={c.id}/> {c.nombre}</label>
+          {/each}
+        </fieldset>
+        <p class="text-xs text-gray-600">Incluí solo materias con el mismo padrón. Una materia puede pertenecer a una sola división. El curso de referencia ya queda incluido.</p>
+        <button class="btn-primary">Guardar curso y materias</button>
+      </form>
+    </details>
+  {/if}
+</section>
+<style>
+  label{display:block;font-size:.9rem;font-weight:600;color:#374151}
+  input:not([type=radio],[type=checkbox]),select{display:block;margin-top:.35rem;font-weight:400;min-height:2.8rem}
+  input[type=radio],input[type=checkbox]{accent-color:#4f46e5;vertical-align:middle;height:1.15rem;width:1.15rem}
+</style>

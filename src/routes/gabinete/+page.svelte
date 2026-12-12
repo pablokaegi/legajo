@@ -21,6 +21,10 @@
     <span class="font-semibold text-indigo-800">Trayectoria entre materias</span>
     <span class="mt-1 block text-sm text-gray-600">Seguí un objetivo a lo largo del tiempo y prepará la próxima reunión con el equipo docente.</span>
   </a>
+  <a href="/agrupamientos" class="card block border-l-4 border-l-indigo-600 hover:bg-indigo-50">
+    <span class="font-semibold text-indigo-800">Bancos y trabajos en grupo</span>
+    <span class="mt-1 block text-sm text-gray-600">Revisá las preferencias, los pedidos de separación y cómo resultó cada experiencia.</span>
+  </a>
   {#if data.verObjetivos}
     <a href="/gabinete/aula-ciencias" class="card block hover:border-indigo-300">
       <span class="font-semibold text-indigo-800">Ciencias · Seguimiento por objetivo</span>

@@ -55,7 +55,7 @@ export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) 
       conNotas: true
     }).catch(() => null);
     indicadores = r?.filas[0] ?? null;
-    vinculos = (await obtenerHistorialAgrupamientosDeAlumno(c.alumnoMoodleId, [curso.id]).catch(() => [])).slice(0, 4);
+    vinculos = (await obtenerHistorialAgrupamientosDeAlumno(c.alumnoMoodleId, [curso.id], true).catch(() => [])).slice(0, 4);
   }
 
   return {

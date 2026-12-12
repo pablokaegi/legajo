@@ -1,5 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { invalidate } from '$app/navigation';
+  import { hoyDeClase } from '$lib/informes/fecha.js';
   import AlumnoAlAzar from '$lib/components/pizarra/AlumnoAlAzar.svelte';
   import GruposPizarra from '$lib/components/pizarra/GruposPizarra.svelte';
   import PlanoPizarra from '$lib/components/pizarra/PlanoPizarra.svelte';
@@ -21,6 +23,17 @@
 
   const inicial = page.url.searchParams.get('tab');
   let tab = $state<Tab>(TABS.some((t) => t.id === inicial) ? (inicial as Tab) : 'azar');
+  let hoy = $state(hoyDeClase());
+  const plano = $derived(data.plano && hoy <= data.plano.hasta ? data.plano : null);
+  $effect(() => {
+    const reloj = setInterval(() => {
+      const dia = hoyDeClase();
+      if (dia === hoy) return;
+      hoy = dia;
+      void invalidate('app:pizarra');
+    }, 30_000);
+    return () => clearInterval(reloj);
+  });
 </script>
 
 <svelte:head><title>Pizarra — {data.cursoNombre}</title></svelte:head>
@@ -53,7 +66,13 @@
   <section class:hidden={tab !== 'grupos'}>
     <GruposPizarra agrupaciones={data.agrupaciones} azar={data.azar} azarTamano={data.azarTamano} />
   </section>
-  <section class:hidden={tab !== 'plano'}><PlanoPizarra plano={data.plano} cursoId={data.cursoId} /></section>
+  <section class:hidden={tab !== 'plano'}>
+    {#if plano}
+      <PlanoPizarra {plano} cursoId={data.cursoId} />
+    {:else}
+      <p class="py-10 text-center text-2xl text-gray-600">No hay un plano vigente para esta materia.</p>
+    {/if}
+  </section>
   <section class:hidden={tab !== 'tiempo'}><Temporizador /></section>
   <section class:hidden={tab !== 'agenda'}><AgendaClase cursoId={data.cursoId} /></section>
   <section class:hidden={tab !== 'ruido'}><SemaforoRuido /></section>

@@ -1,9 +1,11 @@
 // Perfil integrado del alumno: cruza datos de conducta de legajo
 // (observaciones, faltas, amonestaciones) con las notas académicas de Moodle.
 
-import { and, inArray, isNull } from 'drizzle-orm';
+import { error } from '@sveltejs/kit';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
-import { observaciones, faltasAlumnos, amonestaciones } from '../db/schema.js';
+import { observaciones, faltas, faltasAlumnos, amonestaciones } from '../db/schema.js';
+import { listarCursos, listarAlumnosDeCurso } from './cursos.js';
 import { moodle } from '../moodle/client.js';
 import { media } from '../agrupamientos/stats.js';
 
@@ -16,16 +18,32 @@ export interface ConductaAlumno {
   amonestaciones: number;
 }
 
-/** Datos de conducta de legajo (consulta local, rápida). */
-export async function obtenerConducta(alumnoIds: number[]): Promise<Map<number, ConductaAlumno>> {
+/** Un fallo de Moodle no habilita reconstruir el padrón a partir de votos históricos. */
+export async function matriculaComprobada(cursoId: number) {
+  const [cursos, alumnos] = await Promise.all([listarCursos(true), listarAlumnosDeCurso(cursoId)])
+    .catch(() => error(503, 'No se pudo verificar el curso y su matrícula.'));
+  if (!cursos.some(c => c.id === cursoId)) error(404, 'Curso no disponible.');
+  return alumnos;
+}
+
+/** Solo indicadores numéricos del curso autorizado. No consultar textos ni faltas internas. */
+export async function obtenerConducta(cursoId: number, alumnoIds: number[]): Promise<Map<number, ConductaAlumno>> {
   const result = new Map<number, ConductaAlumno>();
   if (alumnoIds.length === 0) return result;
 
   const [obs, fal, amo] = await Promise.all([
     // Las valoraciones por excepción quedan en el promedio del curso que las originó.
-    db.select().from(observaciones).where(and(inArray(observaciones.alumnoMoodleId, alumnoIds), isNull(observaciones.claseId))),
-    db.select().from(faltasAlumnos).where(inArray(faltasAlumnos.alumnoMoodleId, alumnoIds)),
-    db.select().from(amonestaciones).where(inArray(amonestaciones.alumnoMoodleId, alumnoIds))
+    db.select({
+      alumnoMoodleId: observaciones.alumnoMoodleId, actitud: observaciones.actitud,
+      participacion: observaciones.participacion, tareaCompleta: observaciones.tareaCompleta
+    }).from(observaciones).where(and(eq(observaciones.cursoMoodleId, cursoId),
+      inArray(observaciones.alumnoMoodleId, alumnoIds), isNull(observaciones.claseId))),
+    db.select({ alumnoMoodleId: faltasAlumnos.alumnoMoodleId })
+      .from(faltasAlumnos).innerJoin(faltas, eq(faltas.id, faltasAlumnos.faltaId))
+      .where(and(eq(faltas.cursoMoodleId, cursoId), eq(faltas.visibilidad, 'publica'),
+        inArray(faltasAlumnos.alumnoMoodleId, alumnoIds))),
+    db.select({ alumnoMoodleId: amonestaciones.alumnoMoodleId }).from(amonestaciones)
+      .where(and(eq(amonestaciones.cursoMoodleId, cursoId), inArray(amonestaciones.alumnoMoodleId, alumnoIds)))
   ]);
 
   for (const id of alumnoIds) {

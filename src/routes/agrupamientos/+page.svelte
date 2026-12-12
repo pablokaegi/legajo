@@ -1,103 +1,66 @@
 <script lang="ts">
-  let { data } = $props();
-
-  const ESTADO_COLOR: Record<string, string> = {
-    abierta: 'bg-blue-100 text-blue-700',
-    cerrada: 'bg-green-100 text-green-700'
-  };
-
-  let busqueda = $state('');
-  let filtroEstado = $state(data.estado ?? '');
-
-  let listaFiltrada = $derived(
-    data.lista.filter((s) => {
-      const q = busqueda.trim().toLowerCase();
-      const matchTexto =
-        !q ||
-        (s.titulo ?? '').toLowerCase().includes(q) ||
-        (s.cursoNombre ?? '').toLowerCase().includes(q);
-      const matchEstado = !filtroEstado || s.estado === filtroEstado;
-      return matchTexto && matchEstado;
-    })
-  );
-
-  function limpiar() {
-    busqueda = '';
-    filtroEstado = '';
+  import type { PageProps } from './$types';
+  let {data}:PageProps=$props();
+  let busqueda=$state('');
+  let filtro=$derived(data.tipo);
+  const nombres:Record<string,string>={bancos:'Bancos',trabajo:'Trabajo',legado:'Histórico'};
+  const criterio:Record<string,string>={afinidad:'Votación',azar:'Sorteo',desempeno:'Desempeño'};
+  const fecha=(d:string)=>d.split('-').reverse().join('/');
+  let filas=$derived(data.lista.filter(s=>(!filtro||filtro===s.tipo)&&
+    (s.titulo+' '+s.cursoNombre).toLowerCase().includes(busqueda.trim().toLowerCase())));
+  function estado(s:PageProps['data']['lista'][number]){
+    if (s.finalizado && !s.grupoId) return 'Cancelada';
+    if (s.hasta && s.hasta<data.hoy && !s.grupoId) return 'Plazo vencido';
+    if (s.estado==='abierta') return 'Votación abierta';
+    if (!s.grupoId) return 'Cerrada';
+    if (s.finalizado || (s.hasta && s.hasta<data.hoy)) return 'Finalizada';
+    return s.fecha>data.hoy?'Programada':'Vigente';
   }
 </script>
 
-<svelte:head><title>Agrupamientos — Legajo</title></svelte:head>
-
+<svelte:head><title>Agrupamientos · Legajo</title></svelte:head>
 <div class="space-y-4">
-  <div class="flex items-center justify-between">
-    <h2 class="text-lg font-bold text-gray-900">Agrupamientos</h2>
-    <a href="/agrupamientos/nueva" class="btn-primary text-sm">+ Nueva</a>
-  </div>
-
-  <p class="text-xs text-gray-500">
-    Sociograma del curso: cargá las preferencias de los alumnos y generá grupos por
-    afinidad junto con un análisis psicopedagógico de la dinámica social.
-  </p>
-
-  <div class="relative">
-    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none">🔍</span>
-    <input
-      type="text"
-      bind:value={busqueda}
-      placeholder="Buscar por título o curso..."
-      class="form-input pl-9 w-full text-sm"
-    />
-    {#if busqueda}
-      <button onclick={limpiar} class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">✕</button>
-    {/if}
-  </div>
-
-  <div class="flex gap-2 overflow-x-auto pb-1">
-    {#each [['', 'Todas'], ['abierta', 'Abiertas'], ['cerrada', 'Cerradas']] as [val, lbl]}
-      <button
-        onclick={() => (filtroEstado = val)}
-        class="text-xs px-3 py-1.5 rounded-full border whitespace-nowrap transition-colors
-               {filtroEstado === val
-                 ? 'bg-indigo-600 border-indigo-600 text-white'
-                 : 'border-gray-300 text-gray-600 hover:border-indigo-300'}"
-      >{lbl}</button>
-    {/each}
-  </div>
-
-  {#if data.lista.length === 0}
-    <div class="card text-center py-10">
-      <p class="text-3xl mb-2">🧩</p>
-      <p class="text-gray-500 text-sm">No hay sesiones de agrupamiento registradas.</p>
-      <a href="/agrupamientos/nueva" class="mt-3 inline-block text-sm text-indigo-600 hover:underline">
-        Crear la primera
-      </a>
-    </div>
-  {:else if listaFiltrada.length === 0}
-    <div class="card text-center py-8">
-      <p class="text-2xl mb-2">🔍</p>
-      <p class="text-gray-500 text-sm">No hay sesiones que coincidan.</p>
-      <button onclick={limpiar} class="mt-2 text-sm text-indigo-600 hover:underline">Ver todas</button>
-    </div>
-  {:else}
-    <div class="space-y-2">
-      {#each listaFiltrada as s}
-        <a
-          href="/agrupamientos/{s.id}"
-          class="card block hover:border-indigo-300 transition-colors space-y-1"
-        >
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-semibold text-gray-800">{s.titulo}</p>
-              <p class="text-xs text-gray-500">🎓 {s.cursoNombre}</p>
-            </div>
-            <span class="text-xs px-2 py-0.5 rounded-full flex-shrink-0 {ESTADO_COLOR[s.estado] ?? 'bg-gray-100 text-gray-600'}">
-              {s.estado}
-            </span>
-          </div>
-          <p class="text-xs text-gray-500">📅 {s.fecha} · 🗳️ {s.cantidadVotos} voto/s cargado/s</p>
+  <h1 class="text-2xl font-bold text-gray-900">Agrupamientos</h1>
+  {#if data.bancos || data.trabajo}
+    <div class="grid gap-3 {data.bancos && data.trabajo?'sm:grid-cols-2':''}">
+      {#if data.bancos}
+        <a href="/agrupamientos/nueva?tipo=bancos" class="rounded-2xl bg-indigo-800 p-5 text-white hover:bg-indigo-900">
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-200">Por curso · Preceptoría y docentes</span>
+          <span class="mt-2 block text-lg font-bold">Distribuir bancos →</span>
+          <span class="mt-1 block text-sm text-indigo-100">Parejas por votación y plano con fecha de inicio y fin.</span>
         </a>
-      {/each}
+      {/if}
+      {#if data.trabajo}
+        <a href="/agrupamientos/nueva?tipo=trabajo" class="rounded-2xl border border-indigo-200 bg-indigo-50 p-5 hover:bg-indigo-100">
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Por materia · Docentes</span>
+          <span class="mt-2 block text-lg font-bold text-indigo-950">Armar equipos de trabajo →</span>
+          <span class="mt-1 block text-sm text-indigo-900">Elegí el tamaño y agrupá por votación, azar o desempeño.</span>
+        </a>
+      {/if}
     </div>
   {/if}
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap gap-1">
+      {#each [['','Todo'],...Object.entries(nombres)] as [k,label]}
+        <button class="rounded-lg px-3 py-2 text-sm font-medium {filtro===k?'bg-indigo-700 text-white':'border bg-white text-gray-700'}" aria-pressed={filtro===k} onclick={()=>filtro=k}>{label}</button>
+      {/each}
+    </div>
+    <input class="form-input text-sm" aria-label="Buscar agrupamientos" placeholder="Buscar por título o curso" bind:value={busqueda}/>
+  </div>
+  {#each filas as s}
+    {@const status=estado(s)}
+    <a href="/agrupamientos/{s.id}" class="card block hover:border-indigo-400">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold text-indigo-700">{nombres[s.tipo]} · {s.cursoNombre}</span>
+        <span class="rounded-full px-2.5 py-1 text-xs font-semibold {status==='Vigente'?'bg-emerald-100 text-emerald-900':status==='Votación abierta'?'bg-indigo-100 text-indigo-800':'bg-gray-100 text-gray-700'}">{status}</span>
+      </div>
+      <h2 class="mt-1 font-semibold text-gray-900">{s.titulo}</h2>
+      <div class="mt-2 flex flex-wrap justify-between gap-2 text-sm">
+        <span class="text-gray-600">{fecha(s.fecha)}{s.hasta?' al '+fecha(s.hasta):''} · {s.criterio==='afinidad'?s.cantidadVotos+' votos':criterio[s.criterio]}</span>
+        <span class="font-semibold text-indigo-700">{s.grupoId?(s.tipo==='bancos'?'Ver plano':'Ver equipos'):'Abrir'} →</span>
+      </div>
+    </a>
+  {:else}
+    <p class="card text-center text-sm text-gray-600">No hay agrupamientos para mostrar con este filtro.</p>
+  {/each}
 </div>
