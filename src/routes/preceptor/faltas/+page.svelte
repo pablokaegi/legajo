@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  let { data } = $props();
+  import type { PageProps } from './$types';
+  let { data }: PageProps = $props();
 
   const TIPO_LABEL: Record<string, string> = {
     ausente: 'Ausente', retraso: 'Retraso',
@@ -14,29 +14,21 @@
   };
 
   let busqueda = $state('');
-  let listaFiltrada = $state<any[]>(data.lista);
-
-  onMount(() => {
-    listaFiltrada = data.lista;
-  });
-
-  function filtrar() {
+  let listaFiltrada = $derived.by(() => {
     const q = busqueda.trim().toLowerCase();
-    if (!q) { listaFiltrada = data.lista; return; }
-    listaFiltrada = data.lista.filter((f: any) => {
-      const enCurso  = (f.cursoNombre ?? '').toLowerCase().includes(q);
-      const enAlumno = (f.alumnos ?? []).some((a: any) => a.alumnoNombre.toLowerCase().includes(q));
-      return enCurso || enAlumno;
-    });
-  }
+    if (!q) return data.lista;
+    return data.lista.filter(f => f.cursoNombre.toLowerCase().includes(q) ||
+      f.alumnos.some(a => a.alumnoNombre.toLowerCase().includes(q)));
+  });
 
   function limpiar() {
     busqueda = '';
-    listaFiltrada = data.lista;
   }
 
   function buildPageUrl(p: number) {
     const params = new URLSearchParams();
+    if (data.cursoQ) params.set('curso', data.cursoQ);
+    if (data.alumnoQ) params.set('alumno', data.alumnoQ);
     if (p > 1) params.set('page', String(p));
     return `?${params.toString()}`;
   }
@@ -56,8 +48,7 @@
     <input
       type="text"
       bind:value={busqueda}
-      oninput={filtrar}
-      placeholder="Buscar por alumno o curso..."
+      placeholder="Buscar alumno o curso en esta página"
       class="form-input pl-9 w-full text-sm"
     />
     {#if busqueda}
@@ -93,7 +84,7 @@
             <span class="text-xs px-2 py-0.5 rounded-full {TIPO_COLOR[falta.tipo] ?? 'bg-gray-100 text-gray-700'}">{TIPO_LABEL[falta.tipo] ?? falta.tipo}</span>
           </div>
           {#if falta.alumnos && falta.alumnos.length > 0}
-            <p class="text-xs text-gray-600">👤 {falta.alumnos.map((a: any) => a.alumnoNombre).join(', ')}</p>
+            <p class="text-xs text-gray-600">👤 {falta.alumnos.map(a => a.alumnoNombre + (a.historico ? ' (nombre al registrar)' : '')).join(', ')}</p>
           {/if}
           <p class="text-xs text-gray-500">📅 {falta.fecha} · {falta.visibilidad === 'interna' ? '🔒 Interna' : '🌐 Pública'}</p>
           {#if falta.descripcion}<p class="text-xs text-gray-600 truncate">{falta.descripcion}</p>{/if}

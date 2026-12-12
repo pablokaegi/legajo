@@ -55,12 +55,20 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     azar = agruparAlAzar(construirGrafo(votos, roster, modo), n, semilla);
   }
 
+  // Una agrupación guardada también puede contener nombres antiguos o bajas.
+  const actuales = new Map(roster.map(a => [a.id, a]));
   return {
     cursoId,
     cursoNombre: curso ? curso.displayname || curso.fullname : `Curso ${cursoId}`,
     roster,
-    plano: plano ? { nombre: plano.nombre, columnas: plano.columnas, bancos: parseBancos(plano.bancosJson) } : null,
-    agrupaciones,
+    plano: plano ? { nombre: plano.nombre, columnas: plano.columnas, bancos: parseBancos(plano.bancosJson, roster) } : null,
+    agrupaciones: agrupaciones.map(a => ({
+      ...a,
+      grupos: a.grupos.map(grupo => grupo.flatMap(m => {
+        const alumno = actuales.get(m.id);
+        return alumno ? [{ ...alumno, rol: m.rol }] : [];
+      })).filter(grupo => grupo.length > 0)
+    })).filter(a => a.grupos.length > 0),
     azar,
     azarTamano: azar ? n : null
   };

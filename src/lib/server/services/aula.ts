@@ -2,7 +2,7 @@
 // Un plano es una lista de bancos; cada banco, una lista de asientos
 // (alumno o lugar libre). Hay un plano "vigente" por curso y un historial.
 
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { aulaPlanos } from '../db/schema.js';
 import type { AlumnoRef } from '../agrupamientos/tipos.js';
@@ -10,16 +10,20 @@ import type { AlumnoRef } from '../agrupamientos/tipos.js';
 export type Asiento = AlumnoRef | null;
 export type Banco = Asiento[];
 
-export function parseBancos(raw: string): Banco[] {
+// El plano conserva la posición. Solo el padrón activo del curso aporta los nombres
+// que pueden proyectarse o mostrarse al gabinete. Las bajas dejan el lugar libre.
+export function parseBancos(raw: string, padron: AlumnoRef[]): Banco[] {
   try {
     const arr = JSON.parse(raw);
     if (!Array.isArray(arr)) return [];
+    const actuales = new Map(padron.map(({ id, nombre }) => [id, { id, nombre }]));
     return arr
       .filter(Array.isArray)
       .map((b: unknown[]) =>
         b.map((s) => {
-          const x = s as { id?: unknown; nombre?: unknown } | null;
-          return x && Number.isInteger(Number(x.id)) ? { id: Number(x.id), nombre: String(x.nombre ?? '') } : null;
+          if (!s || typeof s !== 'object' || !('id' in s)) return null;
+          if (typeof s.id !== 'number' && typeof s.id !== 'string') return null;
+          return actuales.get(Number(s.id)) ?? null;
         })
       );
   } catch {
@@ -93,10 +97,14 @@ export async function eliminarPlano(cursoMoodleId: number, id: number) {
 }
 
 /** Con quién comparte banco un alumno en los planos vigentes (para el legajo/ficha). */
-export async function companerosDeBanco(alumnoMoodleId: number) {
-  const vigentes = await db.select().from(aulaPlanos).where(eq(aulaPlanos.vigente, true));
+export async function companerosDeBanco(alumnoMoodleId: number, cursos: {id: number; alumnos: AlumnoRef[]}[]) {
+  if (!cursos.length) return null;
+  const padrones = new Map(cursos.map(c => [c.id, c.alumnos]));
+  const vigentes = await db.select().from(aulaPlanos).where(and(
+    eq(aulaPlanos.vigente, true), inArray(aulaPlanos.cursoMoodleId, [...padrones.keys()])
+  ));
   for (const p of vigentes) {
-    const bancos = parseBancos(p.bancosJson);
+    const bancos = parseBancos(p.bancosJson, padrones.get(p.cursoMoodleId) ?? []);
     const i = bancos.findIndex((b) => b.some((s) => s?.id === alumnoMoodleId));
     if (i >= 0) {
       return {

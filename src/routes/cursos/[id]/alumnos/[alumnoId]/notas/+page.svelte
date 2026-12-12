@@ -64,9 +64,10 @@
       <div class="card bg-indigo-50 border-indigo-200">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-xs text-indigo-500 font-medium uppercase tracking-wide">Promedio general</p>
+            <p class="text-xs text-indigo-700 font-medium uppercase tracking-wide">Total del curso en Moodle</p>
             <p class="text-2xl font-bold {colorNota(totalCurso.gradepercent)} mt-0.5">
-              {totalCurso.gradeformatted}
+              {#if totalCurso.graderaw === null}Pendiente
+              {:else}{totalCurso.gradeformatted}{#if !totalCurso.scaleid}<span class="text-sm"> / {totalCurso.grademax}</span>{/if}{/if}
             </p>
           </div>
           {#if totalCurso.gradepercent !== null}
@@ -85,7 +86,7 @@
     {/if}
 
     <!-- Lista de ítems -->
-    <p class="text-sm text-gray-500">{items.length} actividad/es</p>
+    <p class="text-sm text-gray-600">{items.length} {items.length === 1 ? 'actividad' : 'actividades'}</p>
 
     <div class="space-y-2">
       {#each items as item}

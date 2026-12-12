@@ -103,7 +103,9 @@
     </p>
   </div>
 
-  {#if !data.actual}
+  {#if !data.roster.length}
+    <p class="card text-sm text-amber-800">No hay una matrícula activa disponible. Verificá el curso en Moodle antes de editar el plano.</p>
+  {:else if !data.actual}
     <div class="card text-center py-10 text-sm text-gray-500">
       Este curso todavía no tiene un plano. Armá una propuesta arriba.
     </div>

@@ -27,29 +27,29 @@ El criterio de caudales del oral abarca el cálculo y la comparación. Unidades 
 
 El apoyo registrado en el oral, el ofrecimiento de la ficha y los tiempos de Moodle describen cosas distintas. El intervalo entre apertura y entrega puede incluir pausas. Para valorar un apoyo, contrastá observaciones de actividades comparables y consultá al estudiante.
 
-En la prueba del 12/12/2026 se habilitó un segundo intento individual para Ada y Beto en el campus de demostración. Se conservaron los límites de 20 y 30 minutos respectivamente. Las respuestas son simuladas y el tablero consulta los datos guardados en las dos aplicaciones.
+En la prueba del 12/12/2026 se habilitó un segundo intento individual para María y Juan en el campus de demostración. Se conservaron los límites de 20 y 30 minutos respectivamente. Las respuestas son simuladas y el tablero consulta los datos guardados en las dos aplicaciones.
 
 | Estudiante ficticio | Oral sobre 10 | Cálculo | Comparación | Comparación justa | Logros del cuestionario |
 | --- | --- | --- | --- | --- | --- |
-| Ada | 8,33 | 1 → 1 | 1 → 1 | 0 → 1 | 2/3 → 3/3 |
-| Beto | 6,67 | 0 → 1 | 1 → 0 | 1 → 1 | 2/3 → 2/3 |
+| María | 8,33 | 1 → 1 | 1 → 1 | 0 → 1 | 2/3 → 3/3 |
+| Juan | 6,67 | 0 → 1 | 1 → 0 | 1 → 1 | 2/3 → 2/3 |
 
-La ficha de Beto deja pendiente la revisión del tiempo adicional. La de Ada queda sin acuerdo. Para repetir la demostración, abrí el historial de cada estudiante. Los dos intentos ya están guardados. Las pruebas locales reproducen también intentos en curso, correcciones parciales y errores de lectura.
+La ficha de Juan deja pendiente la revisión del tiempo adicional. La de María queda sin acuerdo. Para repetir la demostración, abrí el historial de cada estudiante. Los dos intentos ya están guardados. Las pruebas locales reproducen también intentos en curso, correcciones parciales y errores de lectura.
 
 ### Trayectoria entre materias
 
-En [Trayectorias](https://legajo.alere.prod.page/gabinete/por-materia), el equipo ve únicamente las materias habilitadas en las que el estudiante tiene matrícula activa. En [Usuarios](https://legajo.alere.prod.page/admin/usuarios), la cuenta ficticia de gabinete tiene seleccionados Ciencias, Matemática y Geografía. Se mantiene desmarcado el acceso institucional. La cuenta administradora sirve para el [recorrido de demostración](RECORRIDO.md).
+En [Trayectorias](https://legajo.alere.prod.page/gabinete/por-materia), el equipo ve únicamente las materias habilitadas en las que el estudiante tiene matrícula activa. En [Usuarios](https://legajo.alere.prod.page/admin/usuarios), la cuenta ficticia de gabinete tiene seleccionados Ciencias, Matemática y Geografía. Se mantiene desmarcado el acceso institucional. La cuenta administradora sirve para el [recorrido de demostración](RECORRIDO.md) y ve también Lengua y Literatura, Historia, Inglés, Biología y Educación Tecnológica. La matrícula de la demo tiene 12 estudiantes en cada materia. Las diez altas nuevas no permiten iniciar sesión. Los nombres visibles de los dos perfiles originales ahora son María López y Juan Pérez, con los mismos identificadores internos que antes.
 
-El cruce de Matemática y Geografía requiere acordar la rúbrica al preparar la actividad. En Moodle, el número de identificación del ítem de calificación lleva el código `ALERE-OBJ-MAGNITUDES-01` para comparar magnitudes o `ALERE-OBJ-DATOS-01` para justificar con datos. Cambiá el sufijo numérico de dos o más cifras por actividad. Usá una calificación numérica de 0 a 2, con 0 sin resolver, 1 parcial y 2 logrado. La fecha es la de calificación. Si se califican simultáneamente varias actividades, el equipo debe revisar el orden. La comparación utiliza los registros fechados con entero válido y código conocido. Las demás notas visibles conservan su escala en la lista por materia.
+El cruce por objetivos requiere acordar la rúbrica al preparar la actividad. En Moodle, el número de identificación del ítem de calificación lleva el código `ALERE-OBJ-MAGNITUDES-01` para comparar magnitudes o `ALERE-OBJ-DATOS-01` para justificar con datos. Cambiá el sufijo numérico de dos o más cifras por actividad. Usá una calificación numérica de 0 a 2, con 0 sin resolver, 1 parcial y 2 logrado. La fecha es la de calificación. Si se califican simultáneamente varias actividades, el equipo debe revisar el orden. La comparación utiliza los registros fechados con entero válido y código conocido. Las demás notas visibles conservan su escala en la lista por materia.
 
-Las ocho actividades de ambas materias son ejemplos ya calificados en el campus ficticio. El informe consulta Moodle al abrirse. La revisión del apoyo sigue vinculada a Ciencias. Evitá reutilizar un código si los criterios o las escalas son distintos.
+Hay 24 evaluaciones sobre 10 y diez actividades sobre 2. Las de rúbrica están en Matemática, Geografía, Lengua y Literatura e Historia. Se conservan además las dos notas del oral de Ciencias, con el resto de los orales pendientes. El informe consulta Moodle al abrirse. La revisión del apoyo sigue vinculada a Ciencias. Evitá reutilizar un código si los criterios o las escalas son distintos.
 
 Ejecutá las pruebas con datos ficticios en memoria mediante `node --import tsx --test deploy/demo/moodle-lectura.test.mts deploy/demo/blitz-politica.test.mjs deploy/demo/cuestionario-ciencias.test.mts deploy/demo/cruce-ciencias.test.mts deploy/demo/trayectoria.test.mts deploy/demo/objetivos-transversales.test.mts deploy/demo/pizarra.test.mjs`.
 
 ## Qué cambia en cada servidor
 
 - **Legajo** prepara un directorio privado con el build, dependencias, migraciones de la demo y su inicializador. Verifica el arranque en un puerto local antes de reemplazar el proceso web. Si falla ese arranque, conserva la aplicación activa. El nuevo proceso puede demorar unos segundos en aceptar solicitudes. El panel de Blitz muestra el commit de la imagen inicial y los registros muestran las revisiones que tomó después.
-- **Moodle** comprueba la instalación, el curso ficticio, los tiempos de Ada y Beto y la integridad del complemento. Cuando cambia el plugin, valida PHP, intercambia la carpeta, limpia las cachés y vuelve a verificar. Si falla el control posterior intenta restaurar el plugin anterior. Si solo cambió Legajo, registra la revisión sin reinstalar el complemento.
+- **Moodle** comprueba la instalación, el curso ficticio, los tiempos de María y Juan y la integridad del complemento. Cuando cambia el plugin, valida PHP, intercambia la carpeta, limpia las cachés y vuelve a verificar. Si falla el control posterior intenta restaurar el plugin anterior. Si solo cambió Legajo, registra la revisión sin reinstalar el complemento.
 - **Los datos de la demo se conservan** al actualizar. Esto incluye cuentas, claves, archivos y actividades. Para transferir una nota o editar un Libro se siguen usando las acciones de Legajo. El despliegue no vuelve a sembrar usuarios ni calificaciones.
 
 ## Mantenimiento

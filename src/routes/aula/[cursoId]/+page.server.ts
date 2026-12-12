@@ -118,7 +118,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     const p = Number.isInteger(planoId) && planoId > 0 ? await obtenerPlano(cursoId, planoId) : await planoVigente(cursoId);
     if (p) {
       actual = {
-        id: p.id, nombre: p.nombre, columnas: p.columnas, bancos: parseBancos(p.bancosJson),
+        id: p.id, nombre: p.nombre, columnas: p.columnas, bancos: parseBancos(p.bancosJson, roster),
         origen: p.origen, vigente: p.vigente, sesionId: p.sesionId, createdAt: p.createdAt
       };
     }

@@ -10,6 +10,25 @@
   const estudiante = $derived(data.alumno);
   const fallidas = $derived(data.materias.filter(m => m.errorLectura));
   const calificados = $derived(data.evaluaciones.filter(e => e.nota !== null).length);
+  type Evaluacion = PageProps['data']['evaluaciones'][number];
+  const sobreDiez = (e: Evaluacion) => !e.escala && e.minimo === 0 && e.maximo === 10;
+  const sobreDos = (e: Evaluacion) => !e.escala && e.minimo === 0 && e.maximo === 2;
+  const detalle = (e: Evaluacion) => e.nombre + (e.fecha ? ' · ' + fecha.format(e.fecha * 1000) : '');
+  const resumen = $derived.by(() => {
+    const porCurso = new Map<number, Evaluacion[]>();
+    for (const e of data.evaluaciones) {
+      const fila = porCurso.get(e.cursoId) ?? [];
+      fila.push(e);
+      porCurso.set(e.cursoId, fila);
+    }
+    return data.materias.map(m => {
+      const notas = (porCurso.get(m.id) ?? []).sort((a,b) =>
+        (a.fecha ?? Infinity) - (b.fecha ?? Infinity) || a.id - b.id);
+      return { ...m, diez: notas.filter(sobreDiez), dos: notas.filter(sobreDos),
+        otras: notas.filter(e => !sobreDiez(e) && !sobreDos(e)) };
+    });
+  });
+  const hayOtras = $derived(resumen.some(m => m.otras.length));
   const dia = (v: string | Date) => (typeof v === 'string' ? v : v.toISOString()).slice(0,10).split('-').reverse().join('/');
 </script>
 
@@ -47,6 +66,45 @@
       </div>
       <button type="button" class="min-h-11 rounded-lg border border-white/50 px-4 text-sm font-medium hover:bg-white/10 print:hidden" onclick={() => window.print()}>Imprimir informe</button>
     </div>
+    {#snippet notasDe(fila: Evaluacion[], maximo: number | null)}
+      <div class="flex flex-wrap gap-1.5">
+        {#each fila as e (e.id)}
+          <span class={'rounded-lg px-2 py-1 text-center text-sm font-semibold tabular-nums ' +
+            (e.nota === null ? 'bg-gray-100 text-gray-600' : maximo === 10 ? 'min-w-8 bg-indigo-100 text-indigo-900' : 'min-w-8 border border-indigo-200 text-indigo-800')}
+            title={detalle(e)}>
+            <span class="sr-only">{detalle(e)} · </span>{e.escala ?? (e.nota === null ? 'Pendiente' : numero.format(e.nota) + (maximo ? '' : '/' + numero.format(e.maximo)))}
+          </span>
+        {:else}<span class="text-gray-500">—</span>{/each}
+      </div>
+    {/snippet}
+    <section class="card" id="calificaciones">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-semibold text-lg text-indigo-900">Notas por materia</h3>
+        <a class="font-semibold text-indigo-700 underline underline-offset-4 print:hidden" href="#detalle-notas">Ver actividades y fechas ↓</a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <caption class="sr-only">Calificaciones de {estudiante.nombre} ordenadas por fecha en cada escala de Moodle</caption>
+          <thead class="bg-indigo-50 text-indigo-900">
+            <tr><th scope="col">Materia</th><th scope="col">Sobre 10</th><th scope="col">Sobre 2</th>{#if hayOtras}<th scope="col">Otras escalas</th>{/if}</tr>
+          </thead>
+          <tbody>
+            {#each resumen as m (m.id)}
+              <tr class="border-b border-gray-100">
+                <th scope="row"><a class="inline-block py-1 text-indigo-800 hover:underline" href={'/cursos/'+m.id+'/alumnos/'+estudiante.id+'/notas'}>{corta(m.nombre)}</a></th>
+                {#if m.errorLectura}<td colspan={hayOtras ? 3 : 2}>Lectura pendiente</td>
+                {:else}
+                  <td>{@render notasDe(m.diez,10)}</td>
+                  <td>{@render notasDe(m.dos,2)}</td>
+                  {#if hayOtras}<td>{@render notasDe(m.otras,null)}</td>{/if}
+                {/if}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3 text-xs text-gray-600">De la nota más antigua a la más reciente en cada escala. Las actividades sin fecha quedan al final. Abrí una materia para ver el detalle de Moodle.</p>
+    </section>
     {#if data.objetivos.length}
       <section aria-label="Evolución por objetivo" class="grid gap-4 lg:grid-cols-2">
         {#each data.objetivos as o (o.clave)}
@@ -98,7 +156,7 @@
       </section>
     {/if}
 
-    <section class="card">
+    <section class="card" id="detalle-notas">
       <header class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 class="text-lg font-semibold text-indigo-900">Evaluaciones de Moodle</h3>
         <select class="form-input max-w-full sm:w-auto! print:hidden" aria-label="Filtrar evaluaciones por materia" bind:value={materia}>
@@ -131,10 +189,19 @@
 </div>
 <style>
   .trayectoria { color: #393040; font-size: .9rem; overflow-wrap: anywhere }
+  #detalle-notas { scroll-margin-top: 7rem }
+  th, td { padding: .38rem .65rem }
+  th { width: 30% }
+  @media (max-width: 600px) {
+    th, td { padding: .45rem .2rem }
+    table { font-size: .78rem }
+  }
   article, li, section.card > div { break-inside: avoid }
   @media print {
     .trayectoria { font-size: 10pt }
     .card { box-shadow: none }
+    #calificaciones > div { overflow: visible; break-inside: auto }
+    tr { break-inside: avoid }
     .trayectoria section[aria-label] { display: grid; grid-template-columns: 1fr 1fr }
   }
 </style>

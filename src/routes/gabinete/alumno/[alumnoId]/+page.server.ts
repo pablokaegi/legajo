@@ -20,13 +20,13 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const usuarioId = await exigirGabinete(locals.usuario);
   const alumnoId = idDe(params.alumnoId);
   const verTodas = await esAdmin(usuarioId);
-  const { nombre, ambito } = await matriculasGabinete(usuarioId, alumnoId);
+  const { cursos, nombre, ambito } = await matriculasGabinete(usuarioId, alumnoId);
   const cursosPermitidos = ambito?.map(c => c.id) ?? null;
   const [legajo, agrupamientos, casos, banco] = await Promise.all([
     obtenerLegajoAlumno(alumnoId, { usuarioId, verTodas, cursosPermitidos }),
     obtenerHistorialAgrupamientosDeAlumno(alumnoId, cursosPermitidos).catch(() => []),
     listarCasos({ alumnoMoodleId: alumnoId }, ambito),
-    companerosDeBanco(alumnoId).catch(() => null)
+    companerosDeBanco(alumnoId, cursos).catch(() => null)
   ]);
   return {
     alumnoId,
