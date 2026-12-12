@@ -45,7 +45,12 @@
 <svelte:head><title>Ficha de apoyos · Legajo</title></svelte:head>
 <div class="space-y-4">
   <header class="space-y-1">
-    <a href="/laboratorio/apoyos" class="text-sm text-indigo-700 underline">Volver al laboratorio de apoyos</a>
+    <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-indigo-700">
+      <a href="/laboratorio/apoyos" class="underline">Volver al laboratorio de apoyos</a>
+      {#if data.gabinete && data.evidencias?.cuestionario.titulo}
+        <a href="/gabinete/aula-ciencias" class="underline">Ver seguimiento por objetivo</a>
+      {/if}
+    </div>
     <h1 class="text-2xl font-bold text-gray-900">Ficha de apoyos</h1>
     <p class="text-sm text-gray-700">Acuerdos de Ciencias entre el docente y el gabinete. La ficha queda en Legajo.</p>
   </header>

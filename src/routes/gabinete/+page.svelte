@@ -15,8 +15,8 @@
 <div class="space-y-4">
   {#if data.verObjetivos}
     <a href="/gabinete/aula-ciencias" class="card block hover:border-indigo-300">
-      <span class="font-semibold text-indigo-800">Objetivos de Ciencias</span>
-      <span class="mt-1 block text-sm text-gray-600">Ver qué logró cada estudiante en el cuestionario de Moodle de prueba.</span>
+      <span class="font-semibold text-indigo-800">Ciencias · Seguimiento por objetivo</span>
+      <span class="mt-1 block text-sm text-gray-600">Cruzar la rúbrica del oral, los intentos de Moodle y la ficha de apoyos de cada estudiante.</span>
     </a>
   {/if}
   <!-- Resumen -->

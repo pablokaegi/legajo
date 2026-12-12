@@ -6,13 +6,16 @@ export const objetivosCiencias = ['Calcula caudales', 'Compara caudales', 'Recon
 const id = z.number().int().positive().safe();
 const sinAvisos = z.object({ warnings: z.array(z.unknown()).max(0) });
 const curso = sinAvisos.extend({
-  quizzes: z.array(z.object({ id, course: id, coursemodule: id, name: z.string(), sumgrades: z.number().optional() }))
+  quizzes: z.array(z.object({
+    id, course: id, coursemodule: id, name: z.string(), sumgrades: z.number().optional(),
+    attempts: z.number().int().nonnegative().safe().nullish()
+  }))
 });
 const intentos = sinAvisos.extend({
   attempts: z.array(z.object({
     id, userid: id, quiz: id, attempt: id, preview: z.number().int(),
     state: z.enum(['finished', 'submitted', 'inprogress', 'overdue', 'abandoned', 'notstarted']),
-    timefinish: z.number().int().nonnegative(), sumgrades: z.number().nullable().optional(),
+    timestart: z.number().nullish(), timefinish: z.number().nullish(), sumgrades: z.number().nullable().optional(),
     gradeitemmarks: z.array(z.object({
       name: z.string(), grade: z.number().finite().nullable(), maxgrade: z.number().finite()
     })).optional()
@@ -20,8 +23,18 @@ const intentos = sinAvisos.extend({
 });
 type IntentoMoodle = z.infer<typeof intentos>['attempts'][number];
 
+function instante(segundos: number | null | undefined) {
+  return segundos != null && Number.isInteger(segundos) && segundos > 0 &&
+    Number.isFinite(new Date(segundos * 1000).getTime()) ? segundos : null;
+}
+
 function evidenciaDeIntento(intento: IntentoMoodle) {
-  const base = { id: intento.id, numero: intento.attempt, fecha: intento.timefinish || null };
+  const inicio = instante(intento.timestart);
+  const fecha = instante(intento.timefinish);
+  // Tiempo transcurrido entre apertura y entrega, incluidas las pausas.
+  const duracionSegundos = intento.state === 'finished' && inicio !== null && fecha !== null && fecha > inicio
+    ? fecha - inicio : null;
+  const base = { id: intento.id, numero: intento.attempt, fecha, duracionSegundos };
   if (intento.state !== 'finished' || intento.sumgrades == null) {
     const estados = {
       submitted: 'Pendiente de corrección', finished: 'Pendiente de corrección', inprogress: 'En curso',
@@ -87,5 +100,5 @@ export async function leerCuestionarioCiencias(entorno: Record<string, string | 
   for (let i = 0; i < alumnos.length; i += 4) {
     estudiantes.push(...await Promise.all(alumnos.slice(i, i + 4).map(leerEstudiante)));
   }
-  return { titulo: quiz.name, objetivos: objetivosCiencias, estudiantes };
+  return { titulo: quiz.name, objetivos: objetivosCiencias, limiteIntentos: quiz.attempts ?? null, estudiantes };
 }

@@ -9,7 +9,7 @@
     { href: '/gabinete/guia', label: 'Guía de apoyos', icon: '📚' }
   ];
   function activo(t: { href: string; exact?: boolean }) {
-    return t.exact ? page.url.pathname === t.href : page.url.pathname.startsWith(t.href);
+    return t.exact ? page.url.pathname === t.href || page.url.pathname === '/gabinete/aula-ciencias' : page.url.pathname.startsWith(t.href);
   }
 </script>
 

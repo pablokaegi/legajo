@@ -17,7 +17,17 @@ En [Estado de Moodle](https://legajo.alere.prod.page/admin/status), una cuenta a
 
 El listado de alumnos y los informes se consultan en Moodle al abrir o recargar la vista. La lista de cursos admite hasta una hora de caché. En Ciencias el rol de lectura necesita ver participantes, calificaciones y las actividades de tarea y cuestionario. Si aparece solo el total del curso, revisá los permisos de vista de cada actividad. El rol de lectura no necesita calificar.
 
-El cuestionario de Ciencias es formativo. Sus intentos y objetivos se consultan por separado del promedio del curso. Una calificación pendiente y un cero son estados distintos. Para ejecutar las pruebas simuladas usá `node --import tsx --test deploy/demo/moodle-lectura.test.mts deploy/demo/blitz-politica.test.mjs`.
+El cuestionario de Ciencias es formativo. Sus intentos y objetivos se consultan por separado del promedio del curso. Una calificación pendiente y un cero son estados distintos.
+
+### Seguimiento por objetivo en Gabinete
+
+Abrí [el tablero de Ciencias](https://legajo.alere.prod.page/gabinete/aula-ciencias) con el rol de gabinete del curso o administración. Al actualizar, Legajo consulta la matrícula activa y los intentos en Moodle. Lee la rúbrica vigente y el acuerdo de la ficha en dos consultas locales, sin guardar copias. Para revisar un acuerdo, abrí la ficha del estudiante desde su tarjeta.
+
+El criterio de caudales del oral abarca el cálculo y la comparación. Unidades aporta evidencia complementaria. La justificación se contrasta con el reconocimiento de una comparación justa. Cada instrumento conserva su escala. El tablero compara por objetivo los dos últimos intentos finalizados con puntaje. Si hay uno solo, muestra «Inicial». El piloto parte de un intento por estudiante. Las revisiones de la rúbrica y los acuerdos de la ficha no generan intentos.
+
+El apoyo registrado en el oral, el ofrecimiento de la ficha y los tiempos de Moodle describen cosas distintas. El intervalo entre apertura y entrega puede incluir pausas. Para valorar un apoyo, contrastá observaciones de actividades comparables y consultá al estudiante.
+
+Ejecutá las pruebas con datos ficticios en memoria mediante `node --import tsx --test deploy/demo/moodle-lectura.test.mts deploy/demo/blitz-politica.test.mjs deploy/demo/cuestionario-ciencias.test.mts deploy/demo/cruce-ciencias.test.mts`.
 
 ## Qué cambia en cada servidor
 
