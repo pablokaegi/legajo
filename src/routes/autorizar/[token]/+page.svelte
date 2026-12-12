@@ -27,7 +27,7 @@
 <svelte:head>
   <title>Autorización de salida · {data.institucion.nombre}</title>
   <meta name="robots" content="noindex,nofollow,noarchive" />
-  <meta name="referrer" content="no-referrer" />
+  <meta name="referrer" content="same-origin" />
 </svelte:head>
 
 <div class="min-h-screen bg-gray-50 px-4 py-8">

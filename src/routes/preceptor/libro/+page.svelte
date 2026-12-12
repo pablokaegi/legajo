@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enhance } from '$app/forms';
   import FichaPreceptor from '$lib/components/FichaPreceptor.svelte';
   import EncabezadoInforme from '$lib/components/EncabezadoInforme.svelte';
   import { dia } from '$lib/preceptoria/comunicacion.js';
@@ -77,7 +78,7 @@
                   {:else if a.cambio || (!personal && !a.firmas.some(f => f.parte === 'personal'))}
                     <p class="text-sm text-gray-600">Pendiente de la firma del personal y la revisión del asiento.</p>
                   {:else}
-                    <form action={'?/firmar&' + consulta + '&asiento=' + a.id} method="POST" class="space-y-3 mt-2">
+                    <form action={'?/firmar&' + consulta + '&asiento=' + a.id} method="POST" use:enhance class="space-y-3 mt-2">
                       <input type="hidden" name="parte" value={p.id} />
                       <input type="hidden" name="huella" value={a.huella} />
                       {#if !personal}

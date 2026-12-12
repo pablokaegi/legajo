@@ -93,7 +93,7 @@
         <summary class="cursor-pointer font-semibold">Editar borrador</summary>
         <FichaSalida hoy={data.hoy} {salida} />
       </details>
-      <form action="?/estado" method="POST" class="card space-y-3">
+      <form action="?/estado" method="POST" use:enhance class="card space-y-3">
         <h3 class="font-semibold">Habilitar solicitudes a las familias</h3>
         <p class="text-sm">Revisá los datos antes de continuar. Una vez aprobada, la información del viaje queda fijada.</p>
         <label class="flex gap-2 items-start text-sm"><input type="checkbox" required name="confirmar" value="1" />Verifiqué la aprobación institucional de esta salida.</label>
@@ -106,7 +106,7 @@
     {#if data.vigente && data.disponibles.length}
       <details class="card print:hidden" open={!data.autorizaciones.length}>
         <summary class="cursor-pointer font-semibold">Seleccionar estudiantes de {salida.cursoNombre}</summary>
-        <form method="POST" action="?/agregarAlumnos" class="mt-3 space-y-3">
+        <form method="POST" action="?/agregarAlumnos" use:enhance class="mt-3 space-y-3">
           <input type="search" aria-label="Buscar estudiante" bind:value={busqueda} placeholder="Buscar estudiante" class="form-input" />
           <div class="flex gap-4 flex-wrap text-sm text-indigo-700">
             <button type="button" onclick={() => seleccion = [...new Set([...seleccion, ...alumnos.map(a => a.id)])]}>Seleccionar visibles</button>
@@ -177,7 +177,7 @@
     {#if salida.cursoMoodleId && ['borrador', 'aprobado'].includes(salida.estado)}
       <details class="card print:hidden">
         <summary class="cursor-pointer text-sm font-medium">Cerrar o cancelar salida</summary>
-        <form action="?/estado" method="POST" class="mt-3 space-y-3">
+        <form action="?/estado" method="POST" use:enhance class="mt-3 space-y-3">
           <label class="flex gap-2 items-start text-sm"><input type="checkbox" required name="confirmar" value="1" />Confirmo el cierre definitivo y la baja de los enlaces de entrega.</label>
           <div class="flex flex-wrap gap-2">
             {#if salida.estado === 'aprobado'}<button name="estado" value="realizado" class="btn-primary">Marcar realizada</button>{/if}

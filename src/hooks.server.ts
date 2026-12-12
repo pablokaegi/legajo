@@ -31,7 +31,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
   if (/^\/(autorizar|preceptor|institucional|observaciones|gabinete|api)(\/|$)/.test(event.url.pathname)) {
-    response.headers.set('Referrer-Policy', 'no-referrer');
+    // Conservar el origen en formularios internos y omitir la referencia al salir del sitio.
+    response.headers.set('Referrer-Policy', 'same-origin');
     response.headers.set('Cache-Control', 'private, no-store');
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   } else {

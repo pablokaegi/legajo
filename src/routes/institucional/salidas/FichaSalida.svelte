@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enhance } from '$app/forms';
   let { hoy, cursos, salida }: {
     hoy: string;
     cursos?: { id: number; nombre: string }[];
@@ -9,7 +10,7 @@
   } = $props();
 </script>
 
-<form method="POST" action={salida ? '?/editar' : undefined} class="card space-y-4">
+<form method="POST" action={salida ? '?/editar' : undefined} use:enhance class="card space-y-4">
   {#if salida}
     <p class="text-sm font-semibold">{salida.cursoNombre}</p>
   {:else}
