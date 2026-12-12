@@ -5,4 +5,4 @@ if [ "$#" -ne 0 ]; then
   exit 64
 fi
 node deploy/demo/legajo-init.mjs
-exec node build/index.js
+exec python3 -B deploy/demo/legajo.py

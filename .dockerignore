@@ -25,6 +25,8 @@
 !deploy/demo/legajo-init.mjs
 !deploy/demo/blitz-politica.mjs
 !deploy/demo/blitz-iniciar.sh
+!deploy/demo/legajo.py
+!deploy/demo/revision.py
 !deploy/demo/moodle-config.php
 !deploy/demo/moodle-init.php
 !deploy/demo/moodle-apache.conf
