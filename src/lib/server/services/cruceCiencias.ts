@@ -82,6 +82,14 @@ function seguimiento(alumno: Alumno, objetivos: Cuestionario['objetivos'], fila?
     const serie = evolucion(alumno, indice);
     return { nombre, criterio, nivel, ...serie };
   });
+  // Solo contar logros de un mismo intento completo. Nunca sumar resultados de fechas distintas.
+  function logros(fuente: 'actual' | 'anterior') {
+    const intento = resultados[0]?.[fuente]?.intento;
+    if (!intento || !resultados.every(r => r[fuente]?.intento === intento)) return null;
+    return { intento, cantidad: resultados.filter(r => r[fuente]?.valor === 1).length };
+  }
+  const actual = logros('actual');
+  const anterior = logros('anterior');
   const revisar = resultados.find(r => r.actual && r.actual.valor < 1);
   let propuesta = null;
   if (revisar) propuesta = proximaObservacion(revisar.nombre, revisar.nivel, oral.puntos?.unidades ?? null);
@@ -96,7 +104,8 @@ function seguimiento(alumno: Alumno, objetivos: Cuestionario['objetivos'], fila?
   const preguntaApoyo = oral.apoyo && fila?.apoyo ? preguntas[fila.apoyo] : null;
   return {
     id: alumno.id, nombre: alumno.nombre, errorLectura: alumno.errorLectura,
-    intentos: alumno.errorLectura ? [] : alumno.intentos, oral, resultados, propuesta, ficha, preguntaApoyo
+    intentos: alumno.errorLectura ? [] : alumno.intentos, oral, resultados, propuesta, ficha, preguntaApoyo,
+    logros: actual ? { actual, anterior } : null
   };
 }
 

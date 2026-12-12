@@ -51,6 +51,23 @@ test('Ada y Beto tienen el mismo total en Moodle pero diferentes objetivos por r
   }
 });
 
+test('los segundos intentos de la demo permiten ver cambios que el total oculta', () => {
+  const [a,b] = cruzarCiencias(quiz(
+    { ...ada, intentos: [intento(2, [1, 1, 1]), ...ada.intentos] },
+    { ...beto, intentos: [intento(2, [1, 0, 1]), ...beto.intentos] }
+  ), [oralAda, oralBeto], [acuerdo]).estudiantes;
+  assert.equal(a.logros?.actual.cantidad, 3);
+  assert.equal(a.logros?.anterior?.cantidad, 2);
+  assert.equal(b.logros?.actual.cantidad, 2);
+  assert.equal(b.logros?.anterior?.cantidad, 2);
+  assert.deepEqual(b.resultados.map(r => r.cambio), ['Subió', 'Bajó', 'Se mantiene']);
+  const [parcial] = cruzarCiencias(quiz({
+    ...beto, intentos: [intento(2, [1, null, 1]), ...beto.intentos]
+  }), [], []).estudiantes;
+  assert.equal(parcial.logros, null);
+  assert.equal(parcial.resultados[1].actual?.intento, 1);
+});
+
 test('el acuerdo y su oferta se distinguen del apoyo utilizado en el oral y no alteran puntajes', () => {
   const [a, b] = cruzarCiencias(quiz(ada, beto), [oralAda, oralBeto], [acuerdo]).estudiantes;
   assert.equal(a.ficha, null);

@@ -27,6 +27,15 @@ El criterio de caudales del oral abarca el cálculo y la comparación. Unidades 
 
 El apoyo registrado en el oral, el ofrecimiento de la ficha y los tiempos de Moodle describen cosas distintas. El intervalo entre apertura y entrega puede incluir pausas. Para valorar un apoyo, contrastá observaciones de actividades comparables y consultá al estudiante.
 
+En la prueba del 12/12/2026 se habilitó un segundo intento individual para Ada y Beto en el campus de demostración. Se conservaron los límites de 20 y 30 minutos respectivamente. Las respuestas son simuladas y el tablero consulta los datos guardados en las dos aplicaciones.
+
+| Estudiante ficticio | Oral sobre 10 | Cálculo | Comparación | Comparación justa | Logros del cuestionario |
+| --- | --- | --- | --- | --- | --- |
+| Ada | 8,33 | 1 → 1 | 1 → 1 | 0 → 1 | 2/3 → 3/3 |
+| Beto | 6,67 | 0 → 1 | 1 → 0 | 1 → 1 | 2/3 → 2/3 |
+
+La ficha de Beto deja pendiente la revisión del tiempo adicional. La de Ada queda sin acuerdo. Para repetir la demostración, abrí el historial de cada estudiante. Los dos intentos ya están guardados. Las pruebas locales reproducen también intentos en curso, correcciones parciales y errores de lectura.
+
 Ejecutá las pruebas con datos ficticios en memoria mediante `node --import tsx --test deploy/demo/moodle-lectura.test.mts deploy/demo/blitz-politica.test.mjs deploy/demo/cuestionario-ciencias.test.mts deploy/demo/cruce-ciencias.test.mts`.
 
 ## Qué cambia en cada servidor

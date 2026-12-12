@@ -38,12 +38,12 @@
 
 <svelte:head><title>Seguimiento de Ciencias · Gabinete</title></svelte:head>
 
-{#snippet tendencia(r: Resultado)}
+{#snippet tendencia(r: Resultado, comunes: boolean)}
   {#if r.actual && r.anterior}
     <span class="cambio" class:sube={r.cambio === 'Subió'} class:baja={r.cambio === 'Bajó'}>
       {numero.format(r.anterior.valor)} → {numero.format(r.actual.valor)}
       <small>{r.cambio}</small>
-      <small>Intentos {r.anterior.intento} y {r.actual.intento}</small>
+      {#if !comunes}<small>Intentos {r.anterior.intento} y {r.actual.intento}</small>{/if}
     </span>
   {:else}
     <span class="inicio">{r.cambio}</span>
@@ -65,7 +65,7 @@
   <header class="barra">
     <div>
       <h2>Seguimiento por objetivo</h2>
-      <p>{data.titulo} · Práctica formativa</p>
+      <p>{data.titulo} · Práctica formativa con datos simulados</p>
     </div>
     <div class="controles">
       {#if data.estudiantes.length > 1}
@@ -98,6 +98,7 @@
       {#each visibles as e (e.id)}
         {@const ultimo = e.intentos[0]}
         {@const puntos = e.oral.puntos}
+        {@const comunes = !!e.logros?.anterior}
         <article aria-labelledby={'alumno-' + e.id}>
           <header class="persona">
             <span class="avatar" aria-hidden="true">{iniciales(e.nombre)}</span>
@@ -126,6 +127,14 @@
           {#if e.errorLectura}
             <p role="status" class="aviso">Actualizá para volver a consultar los intentos. Se conserva la evidencia del oral.</p>
           {/if}
+          <div class="contexto linea">
+            <span>Unidades en el oral <b>{puntos ? puntos.unidades + '/2' : '—'}</b></span>
+            {#if e.logros}
+              <span>Objetivos logrados en Moodle
+                <b>{#if e.logros.anterior}{e.logros.anterior.cantidad}/{e.resultados.length} → {/if}{e.logros.actual.cantidad}/{e.resultados.length}</b>
+              </span>
+            {/if}
+          </div>
           <table>
             <caption class="sr-only">Oral de Ciencias y último resultado disponible por objetivo de {e.nombre}</caption>
             <thead>
@@ -142,9 +151,9 @@
                   <th scope="row">{r.nombre}</th>
                   {#if r.criterio === 'caudales'}
                     {#if e.resultados[i - 1]?.criterio !== r.criterio}
-                      <td class="rubrica" rowspan="2">
+                      <td class="rubrica compartida" rowspan="2">
                         {@render criterio('Cálculo y comparación', r.nivel)}
-                        {@render criterio('Unidades', puntos?.unidades ?? null)}
+                        <small>Criterio compartido</small>
                       </td>
                     {/if}
                   {:else}
@@ -163,13 +172,16 @@
                     {:else}
                       <small>{e.errorLectura ? 'Sin lectura' : !ultimo ? 'Sin intento' : ultimo.puntajes ? 'Pendiente' : 'Sin puntaje disponible'}</small>
                     {/if}
-                    <div class="movil">{@render tendencia(r)}</div>
+                    <div class="movil">{@render tendencia(r, comunes)}</div>
                   </td>
-                  <td class="amplio">{@render tendencia(r)}</td>
+                  <td class="amplio">{@render tendencia(r, comunes)}</td>
                 </tr>
               {/each}
             </tbody>
           </table>
+          {#if e.logros?.anterior}
+            <p class="referencia">Evolución por objetivo · Intentos {e.logros.anterior.intento} y {e.logros.actual.intento} de Moodle</p>
+          {/if}
           <div class="apoyos">
             <div class="linea">
               <h4>Apoyo en el oral</h4>
@@ -230,12 +242,12 @@
       <div>
         <h3>Cómo leer la evolución</h3>
         <p>«Inicial» indica un solo resultado. Se comparan los dos últimos puntajes disponibles de cada objetivo en Moodle.
-          {#if data.limiteIntentos === 1}El cuestionario admite un intento por defecto. Para ver cambios hace falta habilitar otro.{/if}
+          {#if data.limiteIntentos === 1 && visibles.some(e => !e.errorLectura && e.intentos.length < 2)}El cuestionario admite un intento por defecto. Para comparar hacen falta dos.{/if}
         </p>
       </div>
       <div>
         <h3>Cómo revisar el apoyo</h3>
-        <p>El apoyo queda fuera de la nota. Moodle no informa aquí si se usó. Para valorar su utilidad, contrastá tareas comparables y la experiencia del estudiante en la ficha.</p>
+        <p>El apoyo queda fuera de la nota. Moodle no informa aquí si se usó. Un cambio de puntaje por sí solo no demuestra su efecto. Contrastá tareas comparables y la experiencia del estudiante en la ficha.</p>
       </div>
     </aside>
     <details class="guia">
@@ -294,6 +306,9 @@
   .nota { text-align: right; margin-left: auto; max-width: 32%; line-height: 1.2 }
   .nota b { display: block; white-space: nowrap; font-variant-numeric: tabular-nums }
   .nota b span { font-weight: 450; margin-left: 2px }
+  .contexto { padding: 0 1.2rem .8rem; font-size: .81rem; color: var(--texto); flex-wrap: wrap; row-gap: .25rem }
+  .contexto b { white-space: nowrap; margin-left: .18rem; color: var(--tinta) }
+  .referencia { font-size: .78rem; margin: .55rem 1.2rem 0 }
   table { width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; line-height: 1.35 }
   th, td { padding: .55rem .4rem; text-align: center; border-block: 1px solid var(--borde) }
   th { font-weight: 580 }
@@ -304,7 +319,8 @@
   tbody th { color: #393543 }
   .rubrica { background: #fcfafc; border-inline: 1px solid var(--borde); padding: .5rem .65rem }
   .criterio { text-align: left; gap: .35rem; font-size: .8rem; color: var(--texto) }
-  .criterio + .criterio { margin-top: .55rem; border-top: 1px dashed #ded2e1; padding-top: .55rem }
+  .compartida { background: #f9f5fb }
+  .compartida small { margin-top: .28rem; font-size: .73rem; color: var(--ciruela) }
   .criterio b { font-size: .875rem; white-space: nowrap; color: var(--tinta) }
   .marca {
     display: inline-flex; align-items: center; gap: .32rem; font-weight: 680;
@@ -345,6 +361,8 @@
     .persona h3 { font-size: 1rem }
     .avatar { width: 2.1rem; height: 2.1rem; font-size: .76rem }
     .apoyos { padding: .75rem .85rem }
+    .contexto { padding-inline: .85rem }
+    .referencia { margin-inline: .85rem }
     .accion, .pie { margin-inline: .8rem }
     aside { grid-template-columns: 1fr; gap: .9rem }
     th:first-child { padding-left: .75rem }
