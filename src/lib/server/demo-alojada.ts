@@ -1,7 +1,13 @@
+import { comprobarBlitz, requiereBlitz } from '../../../deploy/demo/blitz-politica.mjs';
+
 type Entorno = Record<string, string | undefined>;
 
 /** La demo comercial tiene una base y un campus propios. Se valida antes de crear el pool o enviar tokens. */
 export function comprobarDemoAlojada(entorno: Entorno) {
+  if (requiereBlitz(entorno)) {
+    comprobarBlitz(entorno);
+    return;
+  }
   if (entorno.LEGAJO_DEMO_ALOJADA !== '1') return;
   const db = URL.parse(entorno.DATABASE_URL ?? '');
   if (!db || db.protocol !== 'mysql:' || db.hostname !== 'db' || (db.port && db.port !== '3306') ||

@@ -9,6 +9,7 @@
 import mysql from 'mysql2/promise';
 import { drizzle } from 'drizzle-orm/mysql2';
 import { migrate } from 'drizzle-orm/mysql2/migrator';
+import { comprobarBlitz, requiereBlitz } from '../deploy/demo/blitz-politica.mjs';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -17,6 +18,10 @@ if (!url) {
 }
 
 const forzar = process.argv.includes('--force');
+if (requiereBlitz(process.env)) {
+  comprobarBlitz(process.env);
+  if (forzar) throw new Error('La demo de Blitz requiere el historial de migraciones verificado.');
+}
 const pool = mysql.createPool({ uri: url, connectionLimit: 2 });
 
 try {

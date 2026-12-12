@@ -1,6 +1,14 @@
 # Demo comercial Alere
 
-Esta rama prepara Legajo y un campus Moodle 5.1.9 con el complemento del Libro, dos bases MariaDB y datos ficticios. Los sitios tienen direcciones HTTPS distintas. Caddy atiende ambos y los datos sobreviven a las actualizaciones en volúmenes de Docker.
+Esta rama prepara Legajo y un campus Moodle 5.1.9 con el complemento del Libro, dos bases MariaDB y datos ficticios. Los sitios tienen direcciones HTTPS distintas. En el despliegue con Docker Compose, Caddy atiende ambos y los datos sobreviven a las actualizaciones en volúmenes de Docker.
+
+## Legajo en Blitz con Moodle alojado en Uppcoder
+
+En Blitz seleccioná `demo/alere`, el contexto de la raíz del repo y `deploy/demo/blitz.Dockerfile`. Elegí **Only use my Dockerfile**, conservá el arranque de la imagen y configurá `/var/legajo-demo` y `/uploads` como directorios persistentes para el usuario `node`. El servidor escucha en el puerto 8080 después de inicializar MariaDB y los tres accesos ficticios.
+
+Antes de publicar, cotejá los cinco identificadores de [la configuración de destinos](blitz-politica.mjs) con los paneles. El origen previsto de Legajo es `https://legajo.alere.prod.page`. Asigná `ORIGIN` a ese origen y `DEMO_MOODLE_ORIGIN`, `MOODLE_URL` y `MOODLE_AULA_URL` al único campus configurado. Si un proveedor cambia un identificador, actualizá ese archivo y volvé a generar `build/` junto a los fuentes. Podés probar los controles con `node --test deploy/demo/blitz-politica.test.mjs`.
+
+Asociá la MariaDB dedicada a la app. Su `DATABASE_URL` requiere los identificadores fijados y el puerto 3306. La conexión admite una contraseña codificada y rechaza parámetros de consulta. En el entorno privado de Blitz cargá `SESSION_SECRET`, los tokens `MOODLE_TOKEN`, `MOODLE_AULA_TOKEN`, `MOODLE_AULA_QUIZ_TOKEN`, `MOODLE_AULA_LIBRO_TOKEN` y los identificadores ficticios `MOODLE_AULA_CURSO_ID`, `MOODLE_AULA_TAREA_ID`, `MOODLE_AULA_QUIZ_ID` asignados en Uppcoder. El plugin del Libro y los servicios REST deben estar activos en ese campus. Guardá una copia privada de los dos directorios persistentes para recuperar los PIN y los adjuntos.
 
 ## Preparar el servidor
 

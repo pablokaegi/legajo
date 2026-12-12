@@ -3,13 +3,20 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
+import { comprobarBlitz, requiereBlitz } from './blitz-politica.mjs';
 
-const url = new URL(process.env.DATABASE_URL);
 const curso = Number(process.env.MOODLE_AULA_CURSO_ID);
-if (process.env.LEGAJO_DEMO_ALOJADA !== '1' || url.protocol !== 'mysql:' || url.hostname !== 'db' ||
-    url.port !== '3306' || url.pathname !== '/legajo_demo' || url.username !== 'legajo_demo' ||
-    !Number.isSafeInteger(curso) || curso < 2) {
+if (process.env.LEGAJO_DEMO_ALOJADA !== '1' || !Number.isSafeInteger(curso) || curso < 2) {
   throw new Error('La inicialización requiere la base legajo_demo y el curso ficticio de Alere.');
+}
+let baseEsperada = 'legajo_demo';
+if (requiereBlitz(process.env)) {
+  baseEsperada = comprobarBlitz(process.env);
+} else {
+  const db = URL.parse(process.env.DATABASE_URL ?? '');
+  if (!db || db.protocol !== 'mysql:' || db.hostname !== 'db' || db.port !== '3306' ||
+      db.pathname !== '/legajo_demo' || db.username !== 'legajo_demo' || db.search || db.hash)
+    throw new Error('La inicialización requiere la base legajo_demo en el servicio db.');
 }
 
 const personas = [
@@ -21,7 +28,7 @@ const archivo = '/var/legajo-demo/accesos-legajo.json';
 const db = await mysql.createConnection(process.env.DATABASE_URL);
 try {
   const [[control]] = await db.query("SELECT DATABASE() AS nombre, GET_LOCK('alere_demo_migracion', 180) AS bloqueo");
-  if (control.nombre !== 'legajo_demo' || Number(control.bloqueo) !== 1) throw new Error('No se pudo reservar la base de la demo.');
+  if (control.nombre !== baseEsperada || Number(control.bloqueo) !== 1) throw new Error('No se pudo reservar la base de la demo.');
   execFileSync(process.execPath, ['scripts/migrate.mjs'], { stdio: 'inherit' });
 
   let cuentas;

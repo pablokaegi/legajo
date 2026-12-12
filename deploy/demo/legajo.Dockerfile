@@ -9,10 +9,11 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY build/ ./build/
 COPY drizzle/ ./drizzle/
 COPY scripts/migrate.mjs ./scripts/migrate.mjs
-COPY deploy/demo/legajo-init.mjs ./legajo-init.mjs
+COPY deploy/demo/legajo-init.mjs deploy/demo/blitz-politica.mjs ./deploy/demo/
 # El checkout del servidor usa umask 077. El código de la imagen debe ser legible por node.
-RUN chmod 0644 package.json package-lock.json legajo-init.mjs \
-    && chmod -R u=rwX,go=rX build drizzle scripts
+RUN ln -s deploy/demo/legajo-init.mjs legajo-init.mjs \
+    && chmod 0644 package.json package-lock.json \
+    && chmod -R u=rwX,go=rX build drizzle scripts deploy
 USER node
 EXPOSE 3000
 CMD ["node","--env-file=/run/alere-demo/moodle.env","build/index.js"]
