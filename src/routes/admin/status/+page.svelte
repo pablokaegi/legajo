@@ -11,6 +11,7 @@
     connectedAs?: { userid: number; username: string; fullname: string };
     funcionesHabilitadas?: string[];
     legajoFunctions?: Record<string, boolean>;
+    lectura?: { activos: number | null; oral: boolean; mensaje: string } | null;
     error?: string;
   };
 
@@ -28,12 +29,6 @@
     }
   });
 
-  const REQUIRED_FUNCTIONS = [
-    'core_webservice_get_site_info',
-    'core_course_get_courses',
-    'core_enrol_get_enrolled_users',
-    'core_user_get_users'
-  ];
 </script>
 
 <svelte:head>
@@ -89,15 +84,32 @@
       {/if}
     </div>
 
+    {#if status.lectura}
+      <section class="card" aria-label="Lectura de Ciencias">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-semibold text-gray-800">Matrícula y notas de Ciencias</h2>
+          {#if status.lectura.oral}
+            <span class="badge-ok">Verificado</span>
+          {:else}
+            <span class="badge-error">Revisar</span>
+          {/if}
+        </div>
+        {#if status.lectura.activos !== null}
+          <p class="text-sm mt-2">Estudiantes con matrícula activa en Moodle <strong>{status.lectura.activos}</strong></p>
+        {/if}
+        <p class="text-sm text-gray-600 mt-1">{status.lectura.mensaje}</p>
+      </section>
+    {/if}
+
     <!-- Funciones requeridas por Legajo -->
     {#if status.legajoFunctions}
       <div class="card">
         <h2 class="font-semibold text-gray-800 mb-3">Funciones requeridas</h2>
         <div class="space-y-2">
-          {#each REQUIRED_FUNCTIONS as fn}
+          {#each Object.entries(status.legajoFunctions) as [fn, habilitada]}
             <div class="flex items-center justify-between text-sm">
               <code class="text-xs bg-gray-100 px-2 py-0.5 rounded text-gray-700 flex-1 mr-2 truncate">{fn}</code>
-              {#if status.legajoFunctions[fn]}
+              {#if habilitada}
                 <span class="badge-ok flex-shrink-0">✓</span>
               {:else}
                 <span class="badge-error flex-shrink-0">✗ Falta</span>
@@ -105,9 +117,9 @@
             </div>
           {/each}
         </div>
-        {#if !REQUIRED_FUNCTIONS.every(f => status!.legajoFunctions![f])}
+        {#if Object.values(status.legajoFunctions).includes(false)}
           <p class="text-xs text-yellow-700 bg-yellow-50 rounded px-2 py-1.5 mt-3">
-            ⚠️ Habilitá las funciones faltantes en Moodle: Administración del sitio → Plugins → Web services → Servicios externos → Legajo API → Funciones
+            En Moodle, revisá Administración del sitio → Servicios web → Servicios externos → Legajo Alere · lectura → Funciones.
           </p>
         {/if}
       </div>

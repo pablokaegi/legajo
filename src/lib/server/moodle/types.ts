@@ -61,6 +61,8 @@ export interface MoodleGradeItem {
   itemname: string | null;      // null para el total del curso
   itemtype: string;             // 'course' | 'category' | 'mod'
   itemmodule: string | null;    // 'assign' | 'quiz' | 'forum' | etc.
+  iteminstance?: number | null;
+  itemnumber?: number | null;
   grademin: number;
   grademax: number;
   graderaw: number | null;      // null = sin nota

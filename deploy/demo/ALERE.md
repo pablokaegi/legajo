@@ -11,6 +11,14 @@ La única rama que leen los dos servicios es [demo/alere](https://github.com/pab
 
 Los servicios actualizan por separado. Es posible que durante unos minutos sirvan revisiones distintas. Para volver atrás publicá un commit que revierta el cambio y su build. El control rechaza las reescrituras del historial.
 
+## Comprobar matrícula y notas
+
+En [Estado de Moodle](https://legajo.alere.prod.page/admin/status), una cuenta administradora puede ver el número de estudiantes activos y comprobar que el oral figure en un informe real del curso. La comprobación usa el servicio de lectura y consulta un solo informe. No guarda la nota ni muestra la identidad del estudiante en el diagnóstico.
+
+El listado de alumnos y los informes se consultan en Moodle al abrir o recargar la vista. La lista de cursos admite hasta una hora de caché. En Ciencias el rol de lectura necesita ver participantes, calificaciones y las actividades de tarea y cuestionario. Si aparece solo el total del curso, revisá los permisos de vista de cada actividad. El rol de lectura no necesita calificar.
+
+El cuestionario de Ciencias es formativo. Sus intentos y objetivos se consultan por separado del promedio del curso. Una calificación pendiente y un cero son estados distintos. Para ejecutar las pruebas simuladas usá `node --import tsx --test deploy/demo/moodle-lectura.test.mts deploy/demo/blitz-politica.test.mjs`.
+
 ## Qué cambia en cada servidor
 
 - **Legajo** prepara un directorio privado con el build, dependencias, migraciones de la demo y su inicializador. Verifica el arranque en un puerto local antes de reemplazar el proceso web. Si falla ese arranque, conserva la aplicación activa. El nuevo proceso puede demorar unos segundos en aceptar solicitudes. El panel de Blitz muestra el commit de la imagen inicial y los registros muestran las revisiones que tomó después.

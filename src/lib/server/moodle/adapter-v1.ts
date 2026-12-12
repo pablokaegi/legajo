@@ -53,7 +53,11 @@ export class MoodleAdapterV1 implements IMoodleAdapter {
   }
 
   async getEnrolledUsers(courseId: number): Promise<MoodleUser[]> {
-    return this.call<MoodleUser[]>('core_enrol_get_enrolled_users', { courseid: courseId });
+    return this.call<MoodleUser[]>('core_enrol_get_enrolled_users', {
+      courseid: courseId,
+      'options[0][name]': 'onlyactive',
+      'options[0][value]': 1
+    });
   }
 
   async searchUsers(query: string): Promise<MoodleUser[]> {
@@ -67,6 +71,7 @@ export class MoodleAdapterV1 implements IMoodleAdapter {
   async getGradeItems(courseId: number, userId: number): Promise<MoodleUserGrades> {
     // gradereport_user_get_grade_items devuelve { usergrades: [...] }
     const result = await this.call<{ usergrades: Array<{
+      courseid: number;
       userid: number;
       userfullname: string;
       gradeitems: MoodleGradeItemRest[];
@@ -75,9 +80,9 @@ export class MoodleAdapterV1 implements IMoodleAdapter {
       userid: userId
     });
 
-    const entry = result.usergrades?.find((user) => user.userid === userId);
-    if (!entry) {
-      return { userid: userId, userfullname: '', gradeitems: [] };
+    const entry = result.usergrades?.find((user) => user.userid === userId && user.courseid === courseId);
+    if (!entry || !Array.isArray(entry.gradeitems)) {
+      throw new Error('Moodle no devolvió el informe del estudiante y curso solicitados.');
     }
 
     return {

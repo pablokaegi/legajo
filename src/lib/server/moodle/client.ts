@@ -68,8 +68,8 @@ async function logSync(tipo: string, status: 'ok' | 'error', mensaje: string, pa
 
 // ─── API pública del cliente ──────────────────────────────────────────────────
 export const moodle = {
-  async getSiteInfo(): Promise<MoodleSiteInfo> {
-    const cached = getSiteInfoCache();
+  async getSiteInfo(actualizar = false): Promise<MoodleSiteInfo> {
+    const cached = actualizar ? null : getSiteInfoCache();
     if (cached) return cached.data;
 
     try {

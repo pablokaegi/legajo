@@ -57,12 +57,8 @@ export async function listarCursosPreceptoria(): Promise<MoodleCourse[]> {
 export async function listarAlumnosDeCurso(cursoId: number): Promise<MoodleUser[]> {
   const usuarios = await moodle.getEnrolledUsers(cursoId);
 
-  // Filtrar solo roles de estudiante (roleid 5 = student en Moodle por defecto)
-  // Si no tiene roles definidos, devolver todos (comportamiento seguro)
-  const soloAlumnos = usuarios.filter(u => {
-    if (!u.roles || u.roles.length === 0) return true;
-    return u.roles.some(r => r.shortname === 'student');
-  });
+  // Igual que en Aula, la ausencia de roles no acredita una matrícula de estudiante.
+  const soloAlumnos = usuarios.filter(u => u.roles?.some(r => r.shortname === 'student'));
 
   return soloAlumnos.sort((a, b) => a.lastname.localeCompare(b.lastname));
 }

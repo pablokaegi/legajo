@@ -82,6 +82,18 @@ function servicios_ciencias_demo(context_course $curso, stdClass $instancia): ar
         if (!$DB->record_exists('user_enrolments', ['enrolid' => $instancia->id, 'userid' => $usuario->id])) {
             enrol_get_plugin('manual')->enrol_user($instancia, $usuario->id, $rol);
         }
+        if ($clave === 'lectura') {
+            // El informe omite las actividades invisibles para quien consulta las notas.
+            foreach (['mod/assign:view', 'mod/quiz:view'] as $ver) {
+                if (!has_capability($ver, $curso, $usuario->id)) {
+                    exigir_demo(!$DB->record_exists('role_capabilities', [
+                        'roleid' => $rol, 'contextid' => $curso->id, 'capability' => $ver
+                    ]) && assign_capability($ver, CAP_ALLOW, $rol, $curso->id, false),
+                        'Revisá el permiso de vista de las actividades de Ciencias.');
+                }
+                $capacidades[] = $ver;
+            }
+        }
         exigir_demo(has_capability('webservice/rest:use', $sistema, $usuario->id)
             && has_all_capabilities($capacidades, $curso, $usuario->id), 'Revisá los permisos de la cuenta técnica de la demo.');
         // El sitio y las categorías se consultan en contexto de sistema; las capacidades de curso se asignan sólo en Ciencias.

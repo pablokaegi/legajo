@@ -24,6 +24,8 @@ export function normalizarItemCalificacion(item: MoodleGradeItemRest): MoodleGra
     itemname: item.itemname,
     itemtype: item.itemtype,
     itemmodule: item.itemmodule,
+    iteminstance: item.iteminstance,
+    itemnumber: item.itemnumber,
     grademin: item.grademin,
     grademax: item.grademax,
     graderaw: nota,
