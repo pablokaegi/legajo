@@ -1,0 +1,24 @@
+# Publicar la demo de Alere
+
+La única rama que leen los dos servicios es [demo/alere](https://github.com/pablokaegi/legajo/tree/demo/alere). Cada alojamiento hace su propia consulta de solo lectura a GitHub, aproximadamente cada tres minutos mientras funciona. Los cambios cercanos se agrupan en la última revisión. No hace falta dejar una computadora encendida, autorizar una aplicación en GitHub ni abrir una terminal en los servidores.
+
+## Para publicar
+
+1. En `demo/alere`, verificá los cambios con Node 22 y la configuración de pruebas descrita en [AGENTS.md](../../AGENTS.md). Usá `npm ci`, `npm run check` y `npm run build`. Compará los diagnósticos con el estado anterior.
+2. Incluí en el commit el código y el directorio `build/` generado. El servidor ejecuta ese artefacto. Un cambio de Svelte sin recompilar deja visible la versión anterior de la interfaz. El complemento de Moodle está en `integraciones/moodle/local/legajolibro/`.
+3. Subí la rama con `git push origin demo/alere`. Si Legajo estaba suspendido, abrí [el ingreso](https://legajo.alere.prod.page/auth) en un navegador para despertarlo. Dejá unos minutos para la publicación.
+4. Desde la copia local actualizada, ejecutá `python -X utf8 deploy/demo/paridad.py`. Los siete controles deben dar OK. Revisan ingresos, acceso restringido, versión del servidor y cliente y coincidencia de las revisiones. [Estado de Legajo](https://legajo.alere.prod.page/alere-version.json) y [estado de Moodle](https://aonrggh8-laravel-alere-campus.apps-2.websson.cloud/alere-version.json) muestran el commit, el identificador del build de Legajo y la huella del código del complemento.
+
+Los servicios actualizan por separado. Es posible que durante unos minutos sirvan revisiones distintas. Para volver atrás publicá un commit que revierta el cambio y su build. El control rechaza las reescrituras del historial.
+
+## Qué cambia en cada servidor
+
+- **Legajo** prepara un directorio privado con el build, dependencias, migraciones de la demo y su inicializador. Verifica el arranque en un puerto local antes de reemplazar el proceso web. Si falla ese arranque, conserva la aplicación activa. El nuevo proceso puede demorar unos segundos en aceptar solicitudes. El panel de Blitz muestra el commit de la imagen inicial y los registros muestran las revisiones que tomó después.
+- **Moodle** comprueba la instalación, el curso ficticio, los tiempos de Ada y Beto y la integridad del complemento. Cuando cambia el plugin, valida PHP, intercambia la carpeta, limpia las cachés y vuelve a verificar. Si falla el control posterior intenta restaurar el plugin anterior. Si solo cambió Legajo, registra la revisión sin reinstalar el complemento.
+- **Los datos de la demo se conservan** al actualizar. Esto incluye cuentas, claves, archivos y actividades. Para transferir una nota o editar un Libro se siguen usando las acciones de Legajo. El despliegue no vuelve a sembrar usuarios ni calificaciones.
+
+## Mantenimiento
+
+Los scripts del supervisor, el contenedor y el propio mecanismo de despliegue se instalan por separado. Los cambios a la imagen de Legajo requieren reconstruir `deploy/demo/blitz.Dockerfile` en Blitz. Los cambios de esquema o versión del complemento (`db/`, `version.php`) se detienen para revisar la migración de Moodle. La instalación automática del núcleo o la sustitución de la base quedan fuera de este proceso. Una reversión del código no deshace una migración de datos.
+
+En Uppcoder el supervisor de la demo ejecuta el cron y el instalador `activar-campus.sh` incorpora la consulta a GitHub. Conserva una copia del script previo en `~/app/alere/moodle/instalar-actualizado.sh.antes-de-git`. Los registros del actualizador están en `~/app/alere/revisiones/registro.log`. Para inspeccionar Legajo consultá **Logs** en Blitz. El repositorio debe seguir siendo público para que se pueda consultar sin credenciales. Solo las personas de confianza deben poder escribir en la rama porque cada push puede ejecutar código en los servidores de la demo.

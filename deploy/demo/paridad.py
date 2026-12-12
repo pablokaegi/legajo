@@ -68,7 +68,8 @@ def verificar(meta, leer=obtener):
 
     controles = [
         ("Ingreso Legajo", LEGAJO + "/auth", lambda s: "Legajo Digital" in s and "Alere" in s),
-        ("Salud Legajo", LEGAJO + "/api/health", lambda s: json.loads(s)["status"] == "ok"),
+        ("Salud y versión del servidor Legajo", LEGAJO + "/api/health",
+         lambda s: json.loads(s)["status"] == "ok" and build(s)),
         ("Versión Legajo", LEGAJO + "/_app/version.json", build),
         ("Sesión obligatoria", LEGAJO + "/api/moodle/status", None),
         ("Ingreso Moodle", CAMPUS + "/login/index.php", lambda s: 'name="logintoken"' in s and "Alere" in s),
