@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PageProps } from './$types';
+  import PestanasGrupos from '$lib/components/PestanasGrupos.svelte';
   let {data}:PageProps=$props();
   let busqueda=$state('');
   let filtro=$derived(data.tipo);
@@ -21,6 +22,7 @@
 <svelte:head><title>Agrupamientos · Legajo</title></svelte:head>
 <div class="space-y-4">
   <h1 class="text-2xl font-bold text-gray-900">Agrupamientos</h1>
+  {#if data.trabajo}<PestanasGrupos scrum={false}/>{/if}
   {#if data.bancos || data.trabajo}
     <div class="grid gap-3 {data.bancos && data.trabajo?'sm:grid-cols-2':''}">
       {#if data.bancos}

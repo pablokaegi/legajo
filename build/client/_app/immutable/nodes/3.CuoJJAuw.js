@@ -1,0 +1,1 @@
+import{E as e,M as t,N as n,et as r}from"../chunks/x2etq83x.js";import"../chunks/DfLuSix_.js";function i(i,a){var o=n();e(r(o),()=>a.children),t(i,o)}export{i as component};

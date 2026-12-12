@@ -12,7 +12,8 @@
   const staff = $derived(tiene('admin','docente','preceptor','directivo','gabinete'));
   const gestion = $derived(tiene('admin','directivo','preceptor'));
   const amplia = $derived(['/aula/oral','/gabinete/aula-ciencias','/gabinete/por-materia','/laboratorio/apoyos','/preceptor']
-    .some(ruta => page.url.pathname.startsWith(ruta)) || /^\/cursos\/\d+\/(clase|promedio|evaluaciones)\/?$/.test(page.url.pathname));
+    .some(ruta => page.url.pathname.startsWith(ruta)) || /^\/cursos\/\d+\/(clase|promedio|evaluaciones)\/?$/.test(page.url.pathname)
+    || /^\/agrupamientos\/(?:\d+\/)?scrum\/?$/.test(page.url.pathname));
   const navItems = $derived([
     { href: '/', label: 'Inicio', icon: 'inicio', ok: true },
     { href: '/cursos', label: 'Cursos', icon: 'cursos', ok: true },

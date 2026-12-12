@@ -71,6 +71,7 @@
 <div class="pagina">
   <div class="enlaces">
     <a href={curso}>← Volver al curso</a>
+    <a href="/agrupamientos/scrum?curso={data.curso.id}">Scrum en el aula</a>
     <a href={curso + '/evaluaciones?anio=' + data.fecha.slice(0, 4)}>Orales y evaluaciones</a>
     <a href={curso + '/promedio?anio=' + data.fecha.slice(0, 4)}>Notas y promedio →</a>
   </div>

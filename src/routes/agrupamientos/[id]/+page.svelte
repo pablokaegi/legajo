@@ -2,6 +2,7 @@
   import { invalidate } from '$app/navigation';
   import { onMount } from 'svelte';
   import type { PageProps } from './$types';
+  import PestanasGrupos from '$lib/components/PestanasGrupos.svelte';
   let {data,form}:PageProps=$props();
   const s=$derived(data.sesion);
   const bancos=$derived(s.tipo==='bancos');
@@ -33,6 +34,9 @@
     <p class="text-sm text-gray-600">{fecha(s.fecha)}{s.hasta?' al '+fecha(s.hasta):''}
       {#if !anterior} · {metodo[s.criterio]} · {bancos?'En parejas':'Hasta '+s.tamano+' integrantes'}{/if}</p>
   </header>
+  {#if s.tipo==='trabajo' && s.grupoId && data.gestion}
+    <PestanasGrupos scrum={false} id={s.id}/>
+  {/if}
   {#if form?.error}<p role="alert" class="rounded-lg bg-rose-50 p-3 text-rose-800">{form.error}</p>{/if}
   {#if form?.ok}<p role="status" class="text-emerald-800">{form.ok}</p>{/if}
   {#if data.altas>0}<p class="card text-sm">Hay {data.altas} incorporaciones posteriores al inicio. Para incluirlas, armá una nueva distribución. Los lugares de quienes ya no cursan quedan libres.</p>{/if}

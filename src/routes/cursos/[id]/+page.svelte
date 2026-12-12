@@ -79,6 +79,7 @@
         <a class="rounded-xl bg-[#613968] text-white text-center font-semibold px-4 py-3 flex-1 min-w-44" href="/cursos/{data.cursoId}/evaluaciones">Orales y evaluaciones</a>
         {#if data.puedeEvaluar}
           <a class="rounded-xl bg-[#4b2d50] text-white text-center font-semibold px-4 py-3 flex-1" href={rutaClase}>Planilla de clase</a>
+          <a class="rounded-xl border border-[#c4a9c0] bg-white text-[#4b2d50] text-center font-semibold px-4 py-3 flex-1 min-w-40" href="/agrupamientos/scrum?curso={data.cursoId}">Scrum en el aula</a>
         {/if}
         <a class="rounded-xl border border-[#c4a9c0] bg-white text-[#4b2d50] text-center font-semibold px-4 py-3 flex-1" href="/cursos/{data.cursoId}/promedio">Notas y promedio</a>
       </nav>

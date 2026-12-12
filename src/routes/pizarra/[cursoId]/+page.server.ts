@@ -1,4 +1,9 @@
 import { error } from '@sveltejs/kit';
+import { and, eq, gte, inArray, lte } from 'drizzle-orm';
+import { hoyDeClase } from '$lib/informes/fecha.js';
+import { db } from '$lib/server/db/index.js';
+import { scrumEquipos as e, agrupamientoSesiones as s } from '$lib/server/db/schema.js';
+import { paraPizarra } from '$lib/server/agrupamientos/pizarra.js';
 import { listarCursos, listarAlumnosDeCurso } from '$lib/server/services/cursos.js';
 import { agrupacionesDelCurso } from '$lib/server/services/agrupamientos.js';
 import { planoVigente, parseBancos, restriccionesDeTrabajo } from '$lib/server/services/aula.js';
@@ -46,20 +51,23 @@ export const load: PageServerLoad = async ({ locals, params, url, setHeaders, de
       semilla: Number.isSafeInteger(semilla) ? semilla : undefined });
   }
 
-  const actuales = new Map(roster.map(a => [a.id, a]));
+  // La selección de la URL nunca concede acceso. Solo se consultan roles
+  // vigentes de las distribuciones ya autorizadas para este docente y materia.
+  const hoy = hoyDeClase();
+  const roles = agrupaciones.length ? await db.select({
+    grupoId: e.grupoId, equipo: e.equipo, nombre: e.nombre, lider: e.lider, referente: e.referente
+  }).from(e).innerJoin(s, eq(s.grupoId, e.grupoId)).where(and(
+    inArray(e.grupoId, agrupaciones.map(a => a.id)),
+    eq(s.cursoMoodleId, cursoId), eq(s.tipo, 'trabajo'), eq(s.estado, 'cerrada'), eq(s.finalizado, false),
+    lte(s.fecha, hoy), gte(s.hasta, hoy), lte(e.desde, hoy), gte(e.hasta, hoy)
+  )) : [];
   return {
     cursoId,
     cursoNombre: curso.displayname || curso.fullname,
     roster,
     plano: plano && plano.hasta && bancos.length
       ? { nombre: 'Plano del aula', columnas: plano.columnas, bancos, hasta: plano.hasta } : null,
-    agrupaciones: agrupaciones.map(a => ({
-      id: a.id, nombre: a.nombre, modo: 'trabajo', sesion: a.sesion,
-      grupos: a.grupos.map(grupo => grupo.flatMap(m => {
-        const alumno = actuales.get(m.id);
-        return alumno ? [{ ...alumno, rol: m.rol }] : [];
-      })).filter(grupo => grupo.length > 0)
-    })).filter(a => a.grupos.length > 0),
+    agrupaciones: paraPizarra(agrupaciones, roster, roles),
     azar,
     azarTamano: azar ? n : null
   };

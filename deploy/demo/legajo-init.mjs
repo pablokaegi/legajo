@@ -35,6 +35,7 @@ try {
   await db.query('SELECT tipo, division_id, criterio, tamano, hasta, finalizado, grupo_id, semilla, padron_json FROM agrupamiento_sesiones LIMIT 0');
   await db.query('SELECT grupo_id, alumno_moodle_id, token_hash, vence_at, creado_at, respuesta, comentario, respondido_at FROM agrupamiento_encuestas LIMIT 0');
   await db.query('SELECT m.curso_moodle_id, d.curso_base_id FROM divisiones_aula d JOIN materias_division m ON d.id=m.division_id LIMIT 0');
+  await db.query('SELECT grupo_id, equipo, revision, contenido, nombre, lider, referente, desde, hasta, actualizado_por, actualizado FROM scrum_equipos LIMIT 0');
   await db.query('SELECT curso_moodle_id FROM salidas LIMIT 0');
   await db.query('SELECT curso_moodle_id, resolucion, autorizado_por FROM reincorporaciones LIMIT 0');
   await db.query('SELECT amonestacion_id, parte, registrado_por, folio, huella, creado FROM firmas_libro LIMIT 0');

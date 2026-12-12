@@ -29,6 +29,10 @@
   {:else}
     <form method="POST" action="?/crear" class="card space-y-4" use:enhance={()=>{enviando=true;return async({update})=>{enviando=false;await update({reset:false})}}}>
       <input type="hidden" name="tipo" value={data.tipo}/>
+      {#if !bancos && data.scrum}
+        <input type="hidden" name="scrum" value="1"/>
+        <p class="text-sm font-medium text-[#613968]">{criterio==='afinidad'?'La pestaña Scrum se habilita al cerrar la votación.':'Después de generar los equipos podés planificar el primer sprint.'}</p>
+      {/if}
       {#if bancos}
         <label>Curso y división<select class="form-input w-full" name="division" bind:value={division} required>
           {#each data.divisiones as d}<option value={d.id}>{d.nombre}</option>{/each}

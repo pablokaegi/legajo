@@ -7,6 +7,7 @@ import {
   timestamp,
   decimal,
   text,
+  mediumtext,
   tinyint,
   date,
   index,
@@ -479,6 +480,23 @@ export const agrupamientoGrupos = mysqlTable('agrupamiento_grupos', {
 // ─── Gabinete psicopedagógico: casos ─────────────────────────────────────────
 // Solo los ve el rol "gabinete" y admin. Docentes/preceptores pueden DERIVAR
 // (crear un caso en estado "derivado") pero no leerlos.
+// Cada fila se refiere al número original del equipo, incluso si cambia la matrícula.
+// La pizarra lee exclusivamente las columnas de roles, nunca el contenido del tablero.
+export const scrumEquipos = mysqlTable('scrum_equipos', {
+  id: int('id').primaryKey().autoincrement(),
+  grupoId: int('grupo_id').notNull().references(() => agrupamientoGrupos.id),
+  equipo: int('equipo').notNull(),
+  revision: int('revision').notNull(),
+  contenido: mediumtext('contenido').notNull(),
+  nombre: varchar('nombre', {length: 50}).notNull(),
+  lider: int('lider'),
+  referente: int('referente'),
+  desde: varchar('desde', {length:10}),
+  hasta: varchar('hasta', {length:10}),
+  actualizadoPor: int('actualizado_por').notNull().references(() => usuarios.id),
+  actualizado: timestamp('actualizado').notNull().defaultNow()
+}, t=>[uniqueIndex('uq_scrum_equipo').on(t.grupoId,t.equipo)]);
+
 export const agrupamientoEncuestas = mysqlTable('agrupamiento_encuestas', {
   id: int('id').primaryKey().autoincrement(),
   grupoId: int('grupo_id').notNull().references(() => agrupamientoGrupos.id),

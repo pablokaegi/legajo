@@ -22,7 +22,7 @@ export const load:PageServerLoad=async({locals,url})=>{
   const fecha=new Date(hoy+'T12:00:00Z');
   fecha.setUTCDate(fecha.getUTCDate()+29);
   const libres=todas.filter(c=>!lista.some(d=>d.materias.includes(c.id)));
-  return {hoy,hasta:fecha.toISOString().slice(0,10),admin,materias,caido:!cursos,
+  return {hoy,hasta:fecha.toISOString().slice(0,10),admin,materias,caido:!cursos,scrum:url.searchParams.get('scrum')==='1',
     tipo:url.searchParams.get('tipo')==='trabajo'?'trabajo':'bancos',curso,
     disponibles:admin?libres:[],divisiones:lista.filter((_,i)=>visibles[i]).map(d=>({id:d.id,nombre:d.nombre,actual:d.materias.includes(curso)}))};
 };
@@ -84,6 +84,7 @@ export const actions:Actions={
       const notas=criterio==='desempeno'?await desempeno(cursoMoodleId,uid,alumnos.map(a=>a.id)):undefined;
       id=await nuevaDistribucion({titulo,fecha,hasta,tipo,criterio,tamano,cursoMoodleId,cursoNombre,divisionId,createdBy:uid},alumnos,notas);
     } catch(e) { return e instanceof Aviso?fail(400,{error:e.message}):fail(503,{error:'No se pudo completar el armado. Revisá la conexión de Moodle y reintentá.'}); }
-    redirect(303,'/agrupamientos/'+id);
+    const conScrum=tipo==='trabajo' && criterio!=='afinidad' && f.get('scrum')==='1';
+    redirect(303,'/agrupamientos/'+id+(conScrum?'/scrum':''));
   }
 };
