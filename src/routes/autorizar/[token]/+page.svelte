@@ -1,7 +1,6 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
-  import { replaceState } from '$app/navigation';
-  import { onMount } from 'svelte';
+  import { afterNavigate, replaceState } from '$app/navigation';
   import { tokenValido } from '$lib/salidas.js';
   import type { PageProps } from './$types';
   let { data, form }: PageProps = $props();
@@ -16,11 +15,18 @@
   let salida = $state<DatosViaje | null>(null);
   let aviso = $state('');
   let recibido = $state(false);
-  onMount(() => {
+  // replaceState actualiza la raíz de SvelteKit. En la primera visita onMount
+  // puede ejecutarse mientras esa raíz todavía se está construyendo.
+  afterNavigate(() => {
     const valor = window.location.hash.slice(1);
-    if (data.habilitado && tokenValido(valor)) clave = valor;
-    if (window.location.hash) replaceState(window.location.pathname, {});
+    if (valor || !listo) {
+      clave = data.habilitado && tokenValido(valor) ? valor : '';
+      salida = null;
+      aviso = '';
+      recibido = false;
+    }
     listo = true;
+    if (valor) replaceState(window.location.pathname, {});
   });
 </script>
 
@@ -80,7 +86,13 @@
             <label class="block font-medium">Documento firmado · PDF, JPG, PNG o WebP de hasta 10 MB
               <input type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png,.webp" required class="form-input mt-2" />
             </label>
-            <label class="flex items-start gap-2"><input type="checkbox" required name="confirmar" value="1" />Soy responsable del estudiante y verifiqué que la autorización corresponde a esta salida.</label>
+            <label class="flex items-start gap-2"><input type="checkbox" required name="confirmar" value="1" />
+              {#if data.institucion.alere}
+                Simulo la entrega como responsable del estudiante. Verifiqué que el archivo de prueba corresponde a esta salida y no contiene datos ni firmas reales.
+              {:else}
+                Soy responsable del estudiante y verifiqué que la autorización corresponde a esta salida.
+              {/if}
+            </label>
             <button class="btn-primary w-full" disabled={ocupado}>{ocupado ? 'Enviando…' : 'Presentar documento'}</button>
           </form>
         {/if}
