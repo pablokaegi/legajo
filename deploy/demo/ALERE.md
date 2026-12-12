@@ -46,6 +46,10 @@ Hay 24 evaluaciones sobre 10 y diez actividades sobre 2. Las de rúbrica están 
 
 Ejecutá las pruebas con datos ficticios en memoria mediante `node --import tsx --test deploy/demo/moodle-lectura.test.mts deploy/demo/blitz-politica.test.mjs deploy/demo/cuestionario-ciencias.test.mts deploy/demo/cruce-ciencias.test.mts deploy/demo/trayectoria.test.mts deploy/demo/objetivos-transversales.test.mts deploy/demo/pizarra.test.mjs`.
 
+### Apoyos del gabinete
+
+La [revisión documental y el ejemplo de Juan](REVISION-GABINETE.md) acompañan la [hoja de ruta](https://legajo.alere.prod.page/gabinete/guia). Para validar el catálogo, las referencias, el circuito de protección y las fechas usá `node --import tsx --test deploy/demo/guia-gabinete.test.mts`.
+
 ## Qué cambia en cada servidor
 
 - **Legajo** prepara un directorio privado con el build, dependencias, migraciones de la demo y su inicializador. Verifica el arranque en un puerto local antes de reemplazar el proceso web. Si falla ese arranque, conserva la aplicación activa. El nuevo proceso puede demorar unos segundos en aceptar solicitudes. El panel de Blitz muestra el commit de la imagen inicial y los registros muestran las revisiones que tomó después.

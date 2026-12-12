@@ -45,14 +45,46 @@
 
   <div class="card space-y-1">
     <p class="text-sm font-semibold text-gray-800">🚦 {data.cursoNombre}</p>
-    <p class="text-xs text-gray-500">
-      Cada área muestra qué se observó. Una sola señal es esperable; varias juntas indican que conviene
-      intervenir. Los niveles siguen el modelo de apoyos escalonados (MTSS): 1 universal · 2 focalizado · 3 intensivo.
+    <p class="text-sm text-gray-700">
+      El nivel orienta qué revisar primero. Antes de acordar un apoyo, verificá los registros,
+      escuchá al estudiante en privado y contrastá lo observado con sus docentes.
+      El puntaje carece de validación diagnóstica y predictiva.
     </p>
+    <p class="text-xs text-gray-700">Ante una situación urgente, activá el protocolo institucional sin esperar que aumente el puntaje.</p>
     <div class="flex flex-wrap gap-2 pt-1">
+      <a href="/gabinete/guia" class="text-xs font-semibold text-indigo-700 underline underline-offset-2">Abrir la hoja de ruta de apoyos</a>
       <a href="/aula/{data.cursoId}" class="text-xs text-indigo-700 hover:underline">🪑 Plano del aula</a>
       <a href="/agrupamientos/curso/{data.cursoId}" class="text-xs text-indigo-700 hover:underline">📈 Evolución de vínculos</a>
     </div>
+    <details class="pt-2 text-sm text-gray-700">
+      <summary class="cursor-pointer font-semibold text-indigo-900">Cómo se calcula y qué puede faltar</summary>
+      <p class="mt-2">Los umbrales y plazos son criterios locales de Legajo. Cada área suma una sola vez.
+        La alerta (●) vale 2 puntos y la atención (◐) vale 1. Sin señal (○) y sin datos (–) suman 0.
+        Cuando faltan datos, el nivel puede subestimar la necesidad de apoyo.</p>
+      <p class="mt-2 font-medium">Nivel 1 con 0 o 1 punto · Nivel 2 con 2 o 3 · Nivel 3 desde 4</p>
+      <ul class="mt-2 list-disc space-y-2 pl-5">
+        <li><strong>Asistencia.</strong> En 30 días, {data.umbrales.ausenciasAtencion} ausencias o
+          {data.umbrales.retrasosAtencion} llegadas tarde activan atención. Desde {data.umbrales.ausenciasAlerta}
+          ausencias se activa alerta. Se cuentan registros, que pueden repetirse el mismo día. Para calcular
+          el porcentaje de ausencias, verificá los días de clase previstos y los días efectivamente ausentes.</li>
+        <li><strong>Conducta.</strong> Una amonestación en 60 días activa atención. Si es grave o hay al menos
+          tres en ese período, se activa alerta. Un promedio de actitud de {data.umbrales.observacionBaja}/5
+          o menos en las observaciones de 90 días también activa atención.</li>
+        <li><strong>Rendimiento.</strong> Al sumar Moodle se usa el porcentaje del total del curso antes
+          de redondear. Por debajo del {data.umbrales.notaAtencion} % se activa atención y por debajo del
+          {data.umbrales.notaAlerta} %, alerta. Las observaciones de 90 días también activan atención si
+          el porcentaje registrado de tareas completas queda por debajo del 50 % o la participación
+          promedio es de {data.umbrales.observacionBaja}/5 o menos.</li>
+        <li><strong>Vínculos.</strong> Legajo revisa las últimas tres sesiones de nominación y omite las que
+          carecen de votos. La última con datos activa atención si Agrupamientos señala acompañamiento o hay
+          dos pedidos de no compartir grupo. Se activa alerta con tres o más pedidos, con cero elecciones
+          entre al menos tres votantes posibles o con una señal de acompañamiento en dos o más sesiones,
+          aunque estén separadas.</li>
+      </ul>
+      <p class="mt-2">El sociograma refleja las respuestas de quienes participaron y las oportunidades de elegir.
+        Una muestra pequeña limita la interpretación. Revisá la participación y observá el trabajo en clase.
+        Las elecciones por sí solas no prueban rechazo ni acoso. Mantené los votos en reserva.</p>
+    </details>
   </div>
 
   <div class="flex flex-wrap items-center gap-2">
@@ -71,7 +103,7 @@
 
   {#if !data.hayVotacion}
     <p class="text-xs text-gray-500">
-      Este curso todavía no tiene una votación de agrupamientos: el área Vínculos queda sin datos.
+      No hay nominaciones con votos disponibles para calcular Vínculos. Las puntuaciones de afinidad quedan fuera de este indicador.
     </p>
   {/if}
 
@@ -86,7 +118,7 @@
           {#if f.casoId}
             <a href="/gabinete/casos/{f.casoId}" class="text-xs text-indigo-700 hover:underline flex-shrink-0">📂 Ver caso</a>
           {:else if f.nivel >= 2}
-            <form method="POST" action="?/abrirCaso" use:enhance>
+            <form method="POST" action={data.conNotas ? '?/abrirCaso&notas=1' : '?/abrirCaso'} use:enhance>
               <input type="hidden" name="alumnoId" value={f.id} />
               <button type="submit" class="text-xs px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
                 + Abrir caso
@@ -107,18 +139,4 @@
     {/each}
   </div>
 
-  <details class="card text-xs text-gray-600">
-    <summary class="cursor-pointer text-sm font-semibold text-gray-800">¿Cómo se calcula?</summary>
-    <ul class="mt-2 space-y-1">
-      <li>• <strong>Asistencia:</strong> {data.umbrales.ausenciasAtencion}+ ausencias en 30 días = atención (≈10 % de los días, umbral de
-        ausentismo crónico — Balfanz & Byrnes, 2012); {data.umbrales.ausenciasAlerta}+ = alerta.</li>
-      <li>• <strong>Conducta:</strong> 1 amonestación en 60 días o actitud observada baja = atención; una grave o 3+ = alerta.</li>
-      <li>• <strong>Rendimiento:</strong> nota de Moodle &lt; {data.umbrales.notaAtencion} = atención, &lt; {data.umbrales.notaAlerta} = alerta; también
-        tareas completas &lt; 50 % o participación baja en las observaciones.</li>
-      <li>• <strong>Vínculos:</strong> sin elecciones en la última votación, o poco elegido en 2 de las últimas 3 = alerta.</li>
-      <li>• <strong>Nivel:</strong> alerta suma 2 y atención 1; 2+ puntos = nivel 2, 4+ = nivel 3. El riesgo se acumula entre áreas
-        (Allensworth & Easton, 2007).</li>
-    </ul>
-    <p class="mt-2">Es una herramienta de detección, no un diagnóstico: siempre confirmar con el equipo docente y el alumno.</p>
-  </details>
 </div>

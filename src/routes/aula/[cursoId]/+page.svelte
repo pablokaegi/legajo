@@ -98,8 +98,9 @@
       <button onclick={() => proponer('alfabetico')} class="text-xs px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-indigo-100">🔤 Alfabético</button>
     </div>
     <p class="text-[11px] text-gray-400">
-      La inclusiva sienta a quien conviene acompañar junto a un compañero bien aceptado que no lo rechaza
-      (van den Berg & Stoltz, 2018). Después podés ajustar a mano.
+      La ubicación es una propuesta para revisar en privado con los estudiantes. Verificá que ambos estén cómodos.
+      Un ensayo en primaria no mostró una ventaja general de elegir a un compañero prosocial frente al azar.
+      <a class="underline" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5815425/" rel="noreferrer noopener" target="_blank">van den Berg y Stoltz (2018)</a>
     </p>
   </div>
 

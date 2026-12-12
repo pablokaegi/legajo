@@ -1,0 +1,45 @@
+import { o as obtenerActaCompleta, u as usuarioPuedeVerActa } from './actas-DIdZ7yqh.js';
+import { e as exigirGestion } from './gestionEscolar-paq5I8tl.js';
+import { redirect, error } from '@sveltejs/kit';
+import './db-Bk76sgpo.js';
+import './chunk-BBx_TEkp.js';
+import './shared-server-asDUS7ug.js';
+import 'mysql2/promise';
+import 'drizzle-orm/mysql2';
+import 'drizzle-orm/mysql2/migrator';
+import 'drizzle-orm/mysql-core';
+import 'node:path';
+import 'node:fs';
+import './authz-D4TK62D7.js';
+import 'drizzle-orm';
+import 'zod';
+import './cursos-DB7h8uV_.js';
+import './rest-qugARKMk.js';
+
+//#region src/routes/preceptor/actas/[id]/+page.server.ts
+var load = async ({ locals, params }) => {
+	if (!locals.usuario) throw redirect(303, "/auth");
+	await exigirGestion(locals.usuario.usuarioId);
+	const id = parseInt(params.id, 10);
+	if (isNaN(id)) error(400, "ID inválido");
+	const acta = await obtenerActaCompleta(id);
+	if (!acta) error(404, "Acta no encontrada");
+	if (!await usuarioPuedeVerActa(locals.usuario.usuarioId, acta)) error(404, "Acta no encontrada");
+	return { acta };
+};
+
+var _page_server_ts = /*#__PURE__*/Object.freeze({
+	__proto__: null,
+	load: load
+});
+
+const index = 58;
+let component_cache;
+const component = async () => component_cache ??= (await import('./_page.svelte-BNTPelEf.js')).default;
+const server_id = "src/routes/preceptor/actas/[id]/+page.server.ts";
+const imports = ["_app/immutable/nodes/58.DE52Xqhd.js","_app/immutable/chunks/nL315AT-.js","_app/immutable/chunks/BUFHfKnN.js"];
+const stylesheets = [];
+const fonts = [];
+
+export { component, fonts, imports, index, _page_server_ts as server, server_id, stylesheets };
+//# sourceMappingURL=58-CUbRJacz.js.map

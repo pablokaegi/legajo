@@ -74,9 +74,10 @@
         <GraficoBarras barras={e.porNivel} unidad="casos" />
         <GraficoBarras barras={e.porEstado} unidad="casos" />
       </div>
-      <p class="text-[11px] text-gray-500">
-        Nivel 1: apoyo universal · Nivel 2: apoyo focalizado · Nivel 3: apoyo intensivo e individual
-        (modelo de apoyos escalonados, Fuchs & Fuchs, 2006).
+      <p class="text-xs text-gray-600">
+        Nivel 1 · apoyo universal. Nivel 2 · apoyo focalizado. Nivel 3 · apoyo intensivo e individual.
+        El gráfico resume el nivel de apoyo registrado en cada caso. Por sí solo no permite inferir
+        diagnósticos ni la eficacia de las intervenciones.
       </p>
     </section>
 

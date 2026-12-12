@@ -307,8 +307,9 @@
         </details>
       {/if}
       <p class="text-[11px] text-gray-400">
-        Sentar a un alumno poco aceptado junto a un compañero bien aceptado que no lo rechaza mejora cómo lo ve el
-        resto del curso. — van den Berg & Stoltz (2018); van den Berg, Segers & Cillessen (2012).
+        La ubicación propuesta no garantiza una mejor integración. Consultá a ambos en privado y revisá el bienestar de cada uno.
+        Si hay hostigamiento, priorizá el protocolo institucional.
+        <a class="underline" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5815425/" rel="noreferrer noopener" target="_blank">Estudio en primaria de van den Berg y Stoltz (2018)</a>
       </p>
       <a href="/aula/{sesion.cursoMoodleId}?propuesta=inclusiva&sesion={sesion.id}&columnas={columnas}"
         class="btn-primary text-sm text-center block">🪑 Llevar al plano del aula (editar, imprimir y guardar)</a>

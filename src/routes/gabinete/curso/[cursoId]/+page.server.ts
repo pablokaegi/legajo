@@ -36,7 +36,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 export const actions: Actions = {
   // Abre un caso con el motivo armado por el sistema de alerta (no se toma del form).
-  abrirCaso: async ({ request, locals, params }) => {
+  abrirCaso: async ({ request, locals, params, url }) => {
     const usuarioId = await exigirGabinete(locals.usuario);
     const id = cursoId(params.cursoId);
     const fd = await request.formData();
@@ -47,8 +47,10 @@ export const actions: Actions = {
     const existente = await casoAbiertoDe(alumnoId, id);
     if (existente) throw redirect(303, `/gabinete/casos/${existente.id}`);
 
-    const { filas } = await alertaDelCurso(id, roster, { conNotas: false });
-    const fila = filas.find((f) => f.id === alumnoId)!;
+    // Recalcular con las mismas fuentes que eligió el equipo, sin aceptar puntajes del navegador.
+    const { filas } = await alertaDelCurso(id, roster, { conNotas: url.searchParams.get('notas') === '1' });
+    const fila = filas.find((f) => f.id === alumnoId);
+    if (!fila || fila.nivel < 2) return fail(409, { error: 'La señal cambió o faltan datos. Actualizá el curso y revisá el motivo antes de abrir un caso.' });
     const casoId = await crearCaso({
       alumnoMoodleId: alumnoId,
       alumnoNombre: fila.nombre,
@@ -56,7 +58,7 @@ export const actions: Actions = {
       cursoNombre,
       motivo: motivoDesdeAlerta(fila),
       categorias: categoriasDesdeAlerta(fila),
-      nivel: Math.max(2, fila.nivel),
+      nivel: fila.nivel,
       origen: 'alerta',
       estado: 'evaluacion',
       derivadoPor: usuarioId

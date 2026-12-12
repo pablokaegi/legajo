@@ -11,7 +11,6 @@ import {
   ESTADO_IDS,
   TIPOS_INTERVENCION,
   TIPO_IDS,
-  GUIA_POR_NIVEL,
   DIAS_REVISION,
   fechaMasDias
 } from '$lib/server/gabinete/guia.js';
@@ -19,7 +18,8 @@ import { registrarAccion, ipDe } from '$lib/server/services/audit.js';
 import { categoriasValidas, parseCategorias } from '$lib/gabinete/categorias.js';
 import type { PageServerLoad, Actions } from './$types';
 
-const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+import { z } from 'zod';
+const fechaValida = (valor: string) => z.string().date().safeParse(valor).success;
 
 function idDe(param: string): number {
   const id = Number(param);
@@ -27,8 +27,9 @@ function idDe(param: string): number {
   return id;
 }
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   const usuarioId = await exigirGabinete(locals.usuario);
+  setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' });
   const caso = await obtenerCaso(idDe(params.id), await ambitoCasos(usuarioId));
   if (!caso) error(404, 'Caso no encontrado');
   return {
@@ -37,8 +38,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
     equipo: await listarEquipoGabinete(caso.caso.cursoMoodleId),
     estados: ESTADOS_CASO,
     tipos: TIPOS_INTERVENCION,
-    guia: GUIA_POR_NIVEL,
-    hoy: new Date().toISOString().slice(0, 10)
+    hoy: fechaMasDias(0)
   };
 };
 
@@ -60,7 +60,7 @@ export const actions: Actions = {
 
     if (!ESTADO_IDS.includes(estado)) return fail(400, { error: 'Estado inválido.' });
     if (![1, 2, 3].includes(nivel)) return fail(400, { error: 'Nivel inválido.' });
-    if (revision && !FECHA.test(revision)) return fail(400, { error: 'Fecha de revisión inválida.' });
+    if (revision && !fechaValida(revision)) return fail(400, { error: 'Fecha de revisión inválida.' });
     if (!motivo) return fail(400, { error: 'El motivo no puede quedar vacío.' });
     const equipo = await listarEquipoGabinete(actual.caso.cursoMoodleId);
     const responsableId = respRaw ? Number(respRaw) : null;
@@ -96,15 +96,17 @@ export const actions: Actions = {
     const revision = String(fd.get('proximaRevision') ?? '').trim();
     const visibleFamilia = fd.get('visibleFamilia') === '1';
     if (!TIPO_IDS.includes(tipo)) return fail(400, { error: 'Tipo de registro inválido.' });
-    if (!FECHA.test(fecha)) return fail(400, { error: 'Fecha inválida.' });
+    if (actual.caso.estado === 'cerrado') return fail(409, { error: 'Este caso está cerrado.' });
+    if (!fechaValida(fecha)) return fail(400, { error: 'Fecha inválida.' });
     if (!descripcion) return fail(400, { error: 'Describí brevemente qué se hizo.' });
-    if (revision && !FECHA.test(revision)) return fail(400, { error: 'Fecha de revisión inválida.' });
+    if (revision && (!fechaValida(revision) || revision < fecha)) return fail(400, { error: 'Revisá la fecha. La revisión debe ser el día del registro o después.' });
 
     await agregarIntervencion({ casoId: id, tipo, fecha, descripcion, acuerdos, visibleFamilia, autorId: usuarioId });
     // Registrar algo mueve el caso: derivado → evaluación; y reprograma la revisión.
     const cambios: { estado?: string; proximaRevision?: string } = {};
     if (actual.caso.estado === 'derivado') cambios.estado = 'evaluacion';
-    cambios.proximaRevision = revision || fechaMasDias(DIAS_REVISION[actual.caso.nivel] ?? 28);
+    cambios.proximaRevision = revision || (actual.caso.proximaRevision && actual.caso.proximaRevision >= fechaMasDias(0)
+      ? actual.caso.proximaRevision : fechaMasDias(DIAS_REVISION[actual.caso.nivel] ?? 28));
     await actualizarCaso(id, cambios);
     await registrarAccion({
       usuarioId, accion: 'gabinete.intervencion', tablaDestino: 'gabinete_casos', idDestino: id,

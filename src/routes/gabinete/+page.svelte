@@ -13,6 +13,10 @@
 <svelte:head><title>Gabinete — Legajo</title></svelte:head>
 
 <div class="space-y-4">
+  <a href="/gabinete/guia" class="card block border-l-4 border-indigo-600 hover:bg-indigo-50">
+    <span class="font-semibold text-indigo-800">Hoja de ruta del gabinete</span>
+    <span class="mt-1 block text-sm text-gray-600">Elegí una estrategia, revisá su respaldo y acordá cómo evaluar el cambio.</span>
+  </a>
   <a href="/gabinete/por-materia" class="card block border-l-4 border-l-indigo-600 hover:bg-indigo-50">
     <span class="font-semibold text-indigo-800">Trayectoria entre materias</span>
     <span class="mt-1 block text-sm text-gray-600">Seguí un objetivo a lo largo del tiempo y prepará la próxima reunión con el equipo docente.</span>

@@ -1,12 +1,7 @@
-// Sistema de alerta temprana (early warning system).
-// Modelo "ABC" — Asistencia, Conducta (Behavior) y Rendimiento (Course
-// performance) — de Balfanz, Herzog & Mac Iver (2007) y Allensworth & Easton
-// (2007), más un cuarto indicador: Vínculos (sociograma), porque el aislamiento
-// entre pares predice desenganche escolar (Parker & Asher, 1987).
-//
-// No es un "score de riesgo" opaco: cada área dice QUÉ se observó. El riesgo
-// se acumula entre áreas (una sola señal pesa menos que varias), y se traduce
-// a niveles de apoyo tipo MTSS/RTI (Fuchs & Fuchs, 2006):
+// Legajo combina registros de asistencia, conducta, rendimiento y vínculos
+// como señales para revisión humana. Umbrales, ventanas y pesos son decisiones
+// locales sin validación diagnóstica o predictiva. Un dato faltante suma cero
+// y requiere verificar la cobertura antes de interpretar el nivel.
 //   Nivel 1 — universal (lo que recibe todo el curso)
 //   Nivel 2 — apoyo focalizado (en pequeño grupo, seguimiento breve)
 //   Nivel 3 — apoyo intensivo e individual (plan, familia, gabinete)
@@ -58,8 +53,8 @@ export interface FilaAlerta {
 }
 
 export const UMBRALES = {
-  ausenciasAtencion: 2, // ~10 % de 20 días hábiles: ausentismo crónico (Balfanz & Byrnes, 2012)
-  ausenciasAlerta: 4,   // ~20 %
+  ausenciasAtencion: 2, // Registros en 30 días. Se desconoce el total de días de clase.
+  ausenciasAlerta: 4,
   retrasosAtencion: 4,
   notaAlerta: 60,
   notaAtencion: 70,
@@ -110,10 +105,10 @@ function vinculos(d: DatosAlumnoAlerta): Indicador {
   const s = d.social;
   if (!s) return { nivel: 'sin_datos', detalle: 'Sin votación de agrupamientos reciente.' };
   const rech = s.rechazos > 0 ? ` ${s.rechazos} pedido${s.rechazos > 1 ? 's' : ''} de no quedar juntos.` : '';
-  if (s.sostenida) return { nivel: 'alerta', detalle: `Poco elegido en varias votaciones seguidas.${rech}` };
+  if (s.sostenida) return { nivel: 'alerta', detalle: `Señal de acompañamiento en al menos dos de las últimas tres nominaciones.${rech}` };
   if (s.exposicion >= 3 && s.recibidas === 0)
     return { nivel: 'alerta', detalle: `No recibió elecciones (podían elegirlo ${s.exposicion}).${rech}` };
-  // Rechazo activo de varios compañeros: señal propia aunque reciba elecciones (Coie & Dodge, 1983).
+  // Los pedidos de no compartir grupo cuentan incluso si hay elecciones positivas.
   if (s.rechazos >= 3) return { nivel: 'alerta', detalle: `Recibió ${s.recibidas} de ${s.exposicion} elecciones.${rech}` };
   if (s.acompanar || s.rechazos >= 2)
     return { nivel: 'atencion', detalle: `Recibió ${s.recibidas} de ${s.exposicion} elecciones posibles.${rech}` };

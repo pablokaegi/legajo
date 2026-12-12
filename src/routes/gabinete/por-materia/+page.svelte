@@ -128,6 +128,11 @@
             <div class="mt-auto rounded-xl bg-indigo-50 p-3 text-indigo-900">
               <h4 class="font-semibold">Para la próxima clase</h4>
               <p class="mt-1">{o.accion}</p>
+              {#if o.clave === 'MAGNITUDES'}
+                <a class="mt-2 inline-block font-semibold underline print:hidden" href="/gabinete/guia?estrategia=matematica">Ver estrategia, seguimiento y evidencia</a>
+              {:else if o.clave === 'DATOS'}
+                <a class="mt-2 inline-block font-semibold underline print:hidden" href="/gabinete/guia?estrategia=datos">Ver estrategia, seguimiento y evidencia</a>
+              {/if}
             </div>
           </article>
         {/each}
