@@ -53,7 +53,8 @@ export function leerItems(raw: string | undefined): number[] {
   catch { return []; }
 }
 
-export function estadoPromedio(registros: Registro[], notas: Record<number,number>, criterio: Criterio) {
+export function estadoPromedio(registros: Registro[], notas: Record<number,number>, criterio: Criterio,
+  vigentes: (number | null)[] = []) {
   const tomadas = registros.filter(r => r.fecha >= criterio.desde && r.fecha <= criterio.hasta &&
     (criterio.puntuales || r.claseId !== null));
   let hechas = 0, tareas = 0, participaciones = 0, puntos = 0;
@@ -65,8 +66,9 @@ export function estadoPromedio(registros: Registro[], notas: Record<number,numbe
   const obtenidos = hechas * 5 + puntos;
   const posibles = (tareas + participaciones) * 5;
   const procedimental = posibles === 0 ? null : 10 * obtenidos / posibles;
-  const validas = criterio.items.map(id => notas[id]).filter(v => Number.isFinite(v) && v >= 0 && v <= 10);
-  const sumativa = validas.length && validas.length === criterio.items.length
+  const validas = [...criterio.items.map(id => notas[id]), ...vigentes]
+    .filter((v): v is number => v != null && Number.isFinite(v) && v >= 0 && v <= 10);
+  const sumativa = validas.length && validas.length === criterio.items.length + vigentes.length
     ? validas.reduce((s,n) => s+n, 0) / validas.length : null;
   const peso = criterio.peso;
   const final = (peso > 0 && procedimental === null) || (peso < 100 && sumativa === null)

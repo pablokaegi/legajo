@@ -2,6 +2,8 @@
   import { enhance } from '$app/forms';
   import { afterNavigate, beforeNavigate } from '$app/navigation';
   import { estadoPromedio, type Criterio, type Registro } from '$lib/aula/procedimental.js';
+  import { referenciaAnual } from '$lib/aula/nucleos.js';
+  import ReglasCordoba from '$lib/components/ReglasCordoba.svelte';
   import { hoyDeClase } from '$lib/informes/fecha.js';
   import type { PageProps } from './$types';
 
@@ -13,6 +15,7 @@
   const otroAnio = $derived(anioConsulta !== undefined && anioConsulta !== data.anio);
 
   const curso = $derived('/cursos/' + data.curso.id);
+  const planilla = $derived(curso + '/evaluaciones?anio=' + data.anio + '&docente=' + data.docente);
   const editable = $derived(data.editable && data.docente > 0);
   const criterio: Criterio = $derived(borrador ?? data.criterio);
   const periodoValido = $derived(criterio.desde >= data.anio + '-01-01' &&
@@ -38,8 +41,12 @@
   });
   const filas = $derived(alumnos.filter(a => !data.alumno || a.id === data.alumno).map(a => {
     const notas = data.sumativas.porAlumno[a.id] ?? {};
-    return { ...a, notas, sinLectura: sinLectura.has(a.id), ...estadoPromedio(a.registros, notas, criterio) };
+    const vigentes = data.columnas.map(c => c.filas[a.id]?.vigente ?? null);
+    const requiereMoodle = criterio.items.length > 0 || data.columnas.some(c=>c.tipo==='moodle');
+    return { ...a, notas, sinLectura: requiereMoodle && sinLectura.has(a.id),
+      anual: referenciaAnual(data.columnas,a.id), ...estadoPromedio(a.registros, notas, criterio, vigentes) };
   }));
+  const cantidad = $derived(criterio.items.length + data.columnas.length);
   const completos = $derived(filas.filter(a => a.final !== null).length);
   const errorLectura = $derived(filas.some(a => a.sinLectura));
   const formato = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
@@ -83,11 +90,14 @@
   <header>
     <div class="fila">
       <a href={curso}>← Volver al curso</a>
+      <a href={planilla}>Orales y evaluaciones →</a>
       {#if data.editable}<a href={curso + '/clase'}>Abrir planilla →</a>{/if}
     </div>
-    <h1>Promedio del curso</h1>
+    <h1>Promedio orientativo</h1>
     <p>{data.curso.nombre}</p>
   </header>
+
+  <ReglasCordoba />
 
   <form method="GET" class="filtros">
     <label>Docente
@@ -126,7 +136,7 @@
       };
     }}>
       <div class="fila">
-        <h2>Cálculo de la nota</h2>
+        <h2>Seguimiento del curso</h2>
         {#if !editable}<span class="etiqueta">Solo lectura</span>
         {:else if cambios}<span class="etiqueta pendiente">Cambios sin guardar</span>
         {:else if data.revision === 0}<span class="etiqueta">Pesos iniciales</span>{/if}
@@ -167,12 +177,21 @@
             <p>{fecha(criterio.desde)} al {fecha(criterio.hasta)}</p>
             <p>{criterio.puntuales ? 'Clases y registros puntuales' : 'Solo planillas de clase'}</p>
           {/if}
-          <p class="ayuda">Estas fechas se aplican solo a Legajo. Trabajo áulico, conducta, llegadas tarde y advertencias de celular se muestran sin modificar la nota.</p>
+          <p class="ayuda">Las fechas solo filtran la parte procedimental. Trabajo áulico, conducta, tardanzas y advertencias se muestran sin modificar la nota.</p>
         </section>
 
         <section>
-          <h3>Sumativa · Moodle</h3>
-          <p class="ayuda">{editable ? 'Tildá las evaluaciones que cuentan para el curso.' : 'Evaluaciones elegidas por el docente.'} Cada una pesa lo mismo y se lleva a escala de 0 a 10.</p>
+          <h3>Sumativa · Legajo y Moodle</h3>
+          <a href={planilla}>{data.columnas.length} núcleos del ciclo · {editable ? 'Cargar notas' : 'Consultar notas'}</a>
+          <p class="ayuda">Cada núcleo aporta su última nota una sola vez. Las actividades adicionales de Moodle que marques también aportan una nota sobre 10 al promedio orientativo.</p>
+          {#if data.columnas.length}
+            <ul class="catalogo">
+              {#each data.columnas as c (c.id)}
+                <li><a href={planilla + '&columna=' + c.id + '#notas'}>{c.nucleo}</a> · {c.tipo === 'oral' ? 'Oral' : c.tipo === 'moodle' ? 'Moodle' : 'Evaluación'}</li>
+              {/each}
+            </ul>
+          {/if}
+          <h3>Otras actividades de Moodle</h3>
           {#if ausentes.length}
             <p class="alerta">Hay evaluaciones guardadas fuera del catálogo actual. {editable ? 'Se conservan hasta que las destildes.' : 'No se puede calcular la sumativa mientras falten.'}</p>
           {/if}
@@ -199,10 +218,10 @@
               {#each criterio.items as id (id)}<li>{nombres.get(id) ?? 'Actividad #' + id + ' · No disponible'}</li>{/each}
             </ul>
           {/if}
-          {#if criterio.items.length}
-            <p class="ayuda">{criterio.items.length} {criterio.items.length === 1 ? 'evaluación elegida' : 'evaluaciones elegidas'}. Si falta una nota, la sumativa queda pendiente.</p>
+          {#if cantidad}
+            <p class="ayuda">{cantidad} {cantidad === 1 ? 'nota por estudiante' : 'notas por estudiante'}. Si falta una, la sumativa queda pendiente.</p>
           {:else}
-            <p class="ayuda">Sin evaluaciones elegidas.{criterio.peso < 100 ? ' La nota final queda pendiente.' : ''}</p>
+            <p class="ayuda">Agregá una columna en Legajo o elegí una evaluación de Moodle.</p>
           {/if}
         </section>
       </div>
@@ -233,7 +252,7 @@
             <a href="?docente={data.docente}&anio={data.anio}">Ver todo el curso</a>
           {/if}
           {#if filas.length}
-            <p class="ayuda">{completos} de {filas.length} con nota final. Tocá un nombre para ver el detalle. El guion indica que falta información. Un cero sí cuenta.</p>
+            <p class="ayuda">{completos} de {filas.length} con promedio orientativo. Tocá un nombre para ver notas y recuperatorios. Un núcleo pendiente requiere seguimiento, aunque el promedio supere 7.</p>
           {/if}
           {#if errorLectura}
             <p class="alerta" role="status">No se pudieron leer todas las notas de Moodle. Las filas con error muestran «Sin lectura». Volvé a consultar para reintentar.</p>
@@ -248,7 +267,7 @@
                 <th scope="col">Estudiante</th>
                 <th scope="col"><span class="larga">Procedimental</span><abbr title="Procedimental">Proc.</abbr><small>{criterio.peso} %</small></th>
                 <th scope="col"><span class="larga">Sumativa</span><abbr title="Sumativa">Sum.</abbr><small>{100 - criterio.peso} %</small></th>
-                <th scope="col">Final<small>sobre 10</small></th>
+                <th scope="col">Prom.<small>orientativo</small></th>
               </tr>
             </thead>
             <tbody>
@@ -262,6 +281,8 @@
                       </svg>
                       {a.nombre}
                     </button>
+                    {#if a.anual.pendientes.length}<small class="perdida">Por recuperar · {a.anual.pendientes.length}</small>{/if}
+                    {#if a.anual.sinNota.length}<small>Sin nota · {a.anual.sinNota.length}</small>{/if}
                   </th>
                   <td>
                     {nota(a.procedimiento)}
@@ -272,7 +293,7 @@
                       <small class="perdida">Sin lectura</small>
                     {:else}
                       {nota(a.sumativa)}
-                      {#if criterio.items.length}<small>{a.notasValidas}/{criterio.items.length} notas</small>{/if}
+                      {#if cantidad}<small>{a.notasValidas}/{cantidad} notas</small>{/if}
                     {/if}
                   </td>
                   <td class="final">
@@ -283,18 +304,34 @@
                   <tr>
                     <td colspan="4" class="detalle">
                       {#if a.final !== null}
-                        <p>Nota final <b>{nota(a.final)}</b> · {criterio.peso}% de la procedimental y {100 - criterio.peso}% de la sumativa. Se calcula sin redondeos intermedios.</p>
+                        <p>Promedio orientativo <b>{nota(a.final)}</b> · {criterio.peso}% de la procedimental y {100 - criterio.peso}% de la sumativa. Se calcula sin redondeos intermedios.</p>
                       {:else}
-                        <p><b>Nota final pendiente.</b>
+                        <p><b>Promedio pendiente.</b>
                           {#if criterio.peso > 0 && a.procedimiento === null}Faltan registros de tarea o participación.{/if}
                           {#if criterio.peso < 100 && a.sumativa === null}
-                            {#if !criterio.items.length}Falta elegir evaluaciones de Moodle.
+                            {#if !cantidad}Falta registrar una evaluación.
                             {:else if a.sinLectura}No se pudo leer Moodle.
                             {:else}Faltan calificaciones de Moodle.{/if}
                           {/if}
                         </p>
                       {/if}
 
+                      {#if data.columnas.length}
+                        <section>
+                          <h3>Seguimiento anual por núcleo</h3>
+                          {#each data.columnas as c (c.id)}
+                            {@const f = c.filas[a.id]}
+                            <p><a href={planilla + '&columna=' + c.id + '#notas'}>{c.nucleo} · Etapa {c.etapa}</a> · <b>{f.estado}</b> · Vigente {nota(f.vigente)}</p>
+                            <p class="ayuda">Inicial {nota(f.inicial)} · R1 {nota(f.r1)} · R2 {nota(f.r2)} · Dic. {nota(f.coloquio)} · Feb. {nota(f.febrero)}</p>
+                          {/each}
+                          {#if a.anual.pendientes.length}<p class="alerta">Aprendizajes pendientes en {a.anual.pendientes.join(', ')}.</p>{/if}
+                          {#if a.anual.sinNota.length}<p>Falta valoración en {a.anual.sinNota.join(', ')}.</p>{/if}
+                          {#if !a.anual.ambas}<p>Faltan registros de una etapa para calcular la referencia anual.</p>
+                          {:else if a.anual.valor !== null}
+                            <p>Referencia anual de los núcleos registrados <b>{nota(a.anual.valor)}</b>. Verificá que estén todas las valoraciones de ambas etapas. La acreditación requiere revisión institucional.</p>
+                          {/if}
+                        </section>
+                      {/if}
                       <div class="bloques">
                         <section>
                           <h3>Evidencias de clase</h3>
@@ -311,7 +348,7 @@
                         </section>
 
                         <section>
-                          <h3>Evaluaciones de Moodle</h3>
+                          <h3>Otras actividades de Moodle</h3>
                           {#if a.sinLectura}
                             <p class="alerta">Sin lectura de Moodle para este estudiante.</p>
                           {:else}

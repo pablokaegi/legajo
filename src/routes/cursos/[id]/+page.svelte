@@ -76,6 +76,7 @@
   {:else}
     {#if data.puedePromedio}
       <nav aria-label="Evaluación del curso" class="flex flex-wrap gap-2">
+        <a class="rounded-xl bg-[#613968] text-white text-center font-semibold px-4 py-3 flex-1 min-w-44" href="/cursos/{data.cursoId}/evaluaciones">Orales y evaluaciones</a>
         {#if data.puedeEvaluar}
           <a class="rounded-xl bg-[#4b2d50] text-white text-center font-semibold px-4 py-3 flex-1" href={rutaClase}>Planilla de clase</a>
         {/if}

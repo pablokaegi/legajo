@@ -4,6 +4,8 @@ export interface Sumativas {
   items: { id: number; nombre: string }[];
   porAlumno: Record<number, Record<number, number>>;
   sinLectura: number[];
+  // Copias publicadas por Legajo. Se leen para verificar el envío y nunca como otra actividad.
+  replicas?: Record<number, string>;
 }
 
 type Fuente = Pick<IMoodleAdapter, 'getGradeItems' | 'getGradeItemsForCourse'>;
@@ -61,6 +63,7 @@ export async function consultarSumativas(
   }
 
   const catalogo = new Map<number, string>();
+  const replicas: Record<number,string> = {};
   const porAlumno: Sumativas['porAlumno'] = {};
   const sinLectura: number[] = [];
   for (const id of alumnos) {
@@ -74,12 +77,14 @@ export async function consultarSumativas(
       const nota = notaSobreDiez(item);
       const nombre = typeof item.itemname === 'string' ? item.itemname.trim() : '';
       if (nota === null || !nombre || notas[item.id] !== undefined) continue;
-      catalogo.set(item.id, nombre);
+      if (/^ALERE-SUM-/i.test(item.idnumber ?? '') || /^Alere · (Oral|Evaluación) · .+ · \d{4} #\d+$/u.test(nombre))
+        replicas[item.id] = item.idnumber || nombre;
+      else catalogo.set(item.id, nombre);
       notas[item.id] = nota;
     }
     porAlumno[id] = notas;
   }
-  const items = [...catalogo].map(([id, nombre]) => ({ id, nombre }))
+  const items = [...catalogo].filter(([id]) => !replicas[id]).map(([id, nombre]) => ({ id, nombre }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.id - b.id);
-  return { items, porAlumno, sinLectura };
+  return { items, porAlumno, sinLectura, ...(Object.keys(replicas).length ? { replicas } : {}) };
 }

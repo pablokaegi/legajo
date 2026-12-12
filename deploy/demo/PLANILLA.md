@@ -2,6 +2,8 @@
 
 ## Una clase de Ciencias
 
+Para lecciones orales, evaluaciones, recuperatorios y coloquios consultá la [planilla por núcleo](EVALUACIONES.md). El porcentaje de seguimiento es orientativo y se distingue de la referencia anual.
+
 1. Entrá como docente de Ciencias. Abrí [Planilla de clase](https://legajo.alere.prod.page/cursos/2/clase), elegí fecha y bloque. Si ya existe la clase, podés corregirla. Para una segunda clase del mismo día, elegí otro bloque.
 2. Activá solo lo que observaste. Podés apagar tarea, participación, trabajo áulico, conducta, uso del celular o llegada tarde. Un indicador apagado se guarda sin valor.
 3. Tildá varios nombres, elegí los valores que querés cambiar y aplicalos al grupo. Repetí con otro grupo, incluso si se superpone. Los valores que no toques se conservan.
@@ -15,7 +17,7 @@ Cada tarea completa aporta 5 puntos y «No trajo» aporta 0. Cada participación
 
 Moodle aporta las calificaciones visibles de actividades numéricas y notas manuales, normalizadas según el mínimo y el máximo de cada ítem. Se promedian en partes iguales las evaluaciones elegidas. Se descartan totales, escalas, indicadores de objetivos de Alere y exclusiones comunicadas por Moodle. Algunas configuraciones de Moodle no informan las exclusiones en el reporte. Revisá la selección al cambiar de período. Las fechas de Legajo solo filtran las evidencias procedimentales.
 
-Con tarea sin entregar, participación de 3 y una sumativa de 8, la nota procedimental es 3/10 y la final da 6,50 con los pesos iniciales. Si falta una evaluación elegida o un componente necesario, la final queda pendiente. Una nota real de cero cuenta. Los cambios en Moodle se leen al recargar. El promedio se calcula en Legajo y no escribe en el calificador de Moodle.
+Con tarea sin entregar, participación de 3 y una sumativa de 8, la nota procedimental es 3/10 y el promedio orientativo da 6,50 con los pesos iniciales. Si falta una evaluación elegida o un componente necesario, el promedio queda pendiente. En la vista orientativa una calificación de Moodle de cero cuenta. La escala parcial de los núcleos exige una valoración de 1 a 10. Los cambios en Moodle se leen al recargar. El promedio se calcula en Legajo. Solo la opción de sincronizar una columna propia publica su nota vigente en el calificador.
 
 Se guarda una configuración vigente por docente, curso y año. Los pesos iniciales son 30 % procedimental y 70 % sumativa. Cambiar el rango o las actividades reemplaza la selección vigente de ese año y recalcula la vista sin cambiar las evidencias de clase.
 

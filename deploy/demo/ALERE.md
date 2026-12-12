@@ -13,6 +13,8 @@ Los servicios actualizan por separado. Es posible que durante unos minutos sirva
 
 ## Comprobar matrícula y notas
 
+La [guía de orales, evaluaciones y recuperatorios](EVALUACIONES.md) detalla la carga directa en Legajo, la sincronización con Ciencias y el alcance del régimen numérico común.
+
 La [guía de la planilla de clase](PLANILLA.md) explica la carga grupal, la selección de sumativas de Moodle y la consulta del promedio por docente desde el gabinete.
 
 En [Estado de Moodle](https://legajo.alere.prod.page/admin/status), una cuenta administradora puede ver el número de estudiantes activos y comprobar que el oral figure en un informe real del curso. La comprobación usa el servicio de lectura y consulta un solo informe. No guarda la nota ni muestra la identidad del estudiante en el diagnóstico.

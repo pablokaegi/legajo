@@ -69,6 +69,39 @@ export const sessions = mysqlTable('sessions', {
 }));
 
 // ─── Observaciones ────────────────────────────────────────────────────────────
+export const nucleosAula = mysqlTable('nucleos_aula', {
+  id: int('id').primaryKey().autoincrement(),
+  clave: varchar('clave', {length:36}).notNull().unique(),
+  cursoMoodleId: int('curso_moodle_id').notNull(),
+  usuarioId: int('usuario_id').notNull().references(() => usuarios.id),
+  anio: int('anio').notNull(),
+  etapa: tinyint('etapa').notNull(),
+  tipo: varchar('tipo', { length: 12 }).$type<'oral'|'evaluacion'|'moodle'>().notNull(),
+  nucleo: varchar('nucleo', {length:90}).notNull(),
+  fecha: varchar('fecha', {length:10}).notNull(),
+  itemId: int('item_id'),
+  revision: int('revision').notNull().default(1)
+}, t => ({
+  unico: uniqueIndex('uq_nucleo_docente').on(t.cursoMoodleId,t.usuarioId,t.anio,t.nucleo),
+  origen: uniqueIndex('uq_nucleo_origen').on(t.cursoMoodleId,t.usuarioId,t.anio,t.itemId)
+}));
+
+export const notasNucleo = mysqlTable('notas_nucleo', {
+  id: int('id').primaryKey().autoincrement(),
+  nucleoId: int('nucleo_id').notNull().references(() => nucleosAula.id),
+  alumnoId: int('alumno_id').notNull(),
+  inicial: tinyint('inicial'),
+  r1: tinyint('r1'),
+  r2: tinyint('r2'),
+  coloquio: tinyint('coloquio'),
+  febrero: tinyint('febrero'),
+  ausente: boolean('ausente').notNull().default(false),
+  referencia: varchar('referencia', {length:24}),
+  enviada: tinyint('enviada'),
+  intento: tinyint('intento'),
+  actualizado: timestamp('actualizado').notNull().defaultNow()
+}, t => ({ unica: uniqueIndex('uq_nucleo_alumno').on(t.nucleoId,t.alumnoId) }));
+
 export const clasesAula = mysqlTable('clases_aula', {
   id: int('id').primaryKey().autoincrement(),
   usuarioId: int('usuario_id').notNull().references(() => usuarios.id),

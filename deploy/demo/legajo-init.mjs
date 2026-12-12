@@ -36,6 +36,8 @@ try {
   await db.query('SELECT curso_moodle_id, resolucion, autorizado_por FROM reincorporaciones LIMIT 0');
   await db.query('SELECT amonestacion_id, parte, registrado_por, folio, huella, creado FROM firmas_libro LIMIT 0');
   await db.query('SELECT clase_id, celular, llegada_tarde, trabajo_aulico FROM observaciones LIMIT 0');
+  await db.query('SELECT clave, curso_moodle_id, usuario_id, anio, etapa, tipo, nucleo, fecha, item_id, revision FROM nucleos_aula LIMIT 0');
+  await db.query('SELECT nucleo_id, alumno_id, inicial, r1, r2, coloquio, febrero, ausente, referencia, enviada, intento, actualizado FROM notas_nucleo LIMIT 0');
   await db.query('SELECT usuario_id, curso_moodle_id, fecha, bloque, activos, revision, actualizado FROM clases_aula LIMIT 0');
   await db.query('SELECT usuario_id, curso_moodle_id, anio, desde, hasta, peso, items, puntuales, revision FROM criterios_aula LIMIT 0');
 

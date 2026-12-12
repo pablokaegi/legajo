@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="local/legajonotas/db" VERSION="20261212" COMMENT="Legajo grade item ownership">
+  <TABLES>
+    <TABLE NAME="local_legajonotas_col" COMMENT="Stable column identifiers, no student data">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="clave" TYPE="char" LENGTH="36" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="itemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="clave" TYPE="unique" FIELDS="clave"/>
+        <KEY NAME="itemid" TYPE="unique" FIELDS="itemid"/>
+      </KEYS>
+    </TABLE>
+  </TABLES>
+</XMLDB>

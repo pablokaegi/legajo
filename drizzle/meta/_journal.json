@@ -99,6 +99,13 @@
       "when": 1797103450000,
       "tag": "0013_planilla_aula",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "5",
+      "when": 1797109300000,
+      "tag": "0014_nucleos",
+      "breakpoints": true
     }
   ]
 }

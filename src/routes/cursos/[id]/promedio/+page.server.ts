@@ -1,7 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { and, desc, eq, gte, inArray, lte } from 'drizzle-orm';
 import { db } from '$lib/server/db/index.js';
-import { clasesAula as clases, criteriosAula as criterios, observaciones as obs, usuarios } from '$lib/server/db/schema.js';
+import { clasesAula as clases, criteriosAula as criterios, observaciones as obs } from '$lib/server/db/schema.js';
+import { autores, columnasDe, descontarVinculadas } from '$lib/server/services/nucleos.js';
 import { accesoAula, asistenciaCurso, conflicto, leerFormulario, numeroFormulario } from '$lib/server/services/registroAula.js';
 import { leerSumativas } from '$lib/server/services/sumativas.js';
 import { hoyDeClase } from '$lib/informes/fecha.js';
@@ -13,23 +14,6 @@ const valido = (n: number) => Number.isInteger(n) && n >= 2000 && n <= actual();
 const clave = (curso: number, docente: number, anio: number) => and(eq(criterios.cursoMoodleId, curso),
   eq(criterios.usuarioId, docente), eq(criterios.anio, anio));
 
-async function autores(acceso: Awaited<ReturnType<typeof accesoAula>>, anio: number) {
-  const { curso, usuarioId, edita, gabinete } = acceso;
-  const ids = new Set<number>();
-  if (edita) ids.add(usuarioId);
-  if (gabinete) {
-    const [config, planillas] = await Promise.all([
-      db.select({ id: criterios.usuarioId }).from(criterios)
-        .where(and(eq(criterios.cursoMoodleId, curso.id), eq(criterios.anio, anio))),
-      db.selectDistinct({ id: clases.usuarioId }).from(clases)
-        .where(and(eq(clases.cursoMoodleId, curso.id), gte(clases.fecha, anio + '-01-01'), lte(clases.fecha, anio + '-12-31')))
-    ]);
-    for (const autor of [...config, ...planillas]) ids.add(autor.id);
-  }
-  if (!ids.size) return [];
-  return db.select({ id: usuarios.id, nombre: usuarios.nombre }).from(usuarios)
-    .where(inArray(usuarios.id, [...ids])).orderBy(usuarios.nombre);
-}
 
 export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'private, no-store' });
@@ -58,8 +42,11 @@ export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) 
     asistenciaCurso(curso.id, desde, hasta)
   ]);
   const editable = edita && docente === usuarioId;
+  const columnas = await columnasDe(curso.id, docente, anio, ids, sumativas);
+  const disponibles = descontarVinculadas(sumativas, columnas);
   const criterio: Criterio = config ? {
-    desde: config.desde, hasta: config.hasta, peso: config.peso, puntuales: config.puntuales, items: leerItems(config.items)
+    desde: config.desde, hasta: config.hasta, peso: config.peso, puntuales: config.puntuales,
+    items: leerItems(config.items).filter(id => !sumativas.replicas?.[id] && !columnas.some(c => c.itemId === id))
   } : { desde, hasta, peso: 30, puntuales: false, items: [] };
   const alumnos = padron.map(a => ({ ...a, registros: [] as Registro[], excluidas: 0 }));
   const porId = new Map(alumnos.map(a => [a.id, a]));
@@ -70,7 +57,7 @@ export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) 
     else a.registros.push(r);
   }
   return { curso, alumnos, docente, docentes, editable, anio, criterio, revision: config?.revision ?? 0,
-    sumativas, alumno, guardado: editable && !!config && url.searchParams.get('guardado') === String(config.revision) };
+    columnas, sumativas: disponibles, alumno, guardado: editable && !!config && url.searchParams.get('guardado') === String(config.revision) };
 };
 
 const desactualizado = () => fail(409, { mensaje: 'Los criterios se actualizaron en otra ventana. Recargá antes de guardar.' });
@@ -92,9 +79,13 @@ export const actions: Actions = {
     const previos = new Set(leerItems(anterior?.items));
     // Una caída temporal de Moodle no debe eliminar ítems ya elegidos. Los nuevos sí se verifican.
     const nuevos = items.filter(id => !previos.has(id));
-    if (nuevos.length) {
+    if (items.length) {
       const catalogo = await leerSumativas(curso.id, alumnos.map(a => a.id), { padronCompleto: true });
-      if (nuevos.some(id => !catalogo.items.some(i => i.id === id)))
+      const columnas = await columnasDe(curso.id, usuarioId, anio, alumnos.map(a => a.id), catalogo);
+      const disponibles = descontarVinculadas(catalogo, columnas);
+      if (items.some(id => catalogo.replicas?.[id] || columnas.some(c => c.itemId === id)))
+        return fail(409, { mensaje: 'Una actividad ya forma parte de un núcleo. Actualizá la página para evitar duplicados.' });
+      if (nuevos.some(id => !disponibles.items.some(i => i.id === id)))
         return fail(409, { mensaje: 'No se pudieron validar todas las actividades en Moodle. Revisá el listado antes de guardar.' });
     }
     const valores = { ...preferencias, items: JSON.stringify(items), revision: revision + 1 };
