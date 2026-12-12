@@ -30,6 +30,11 @@ try {
   const [[control]] = await db.query("SELECT DATABASE() AS nombre, GET_LOCK('alere_demo_migracion', 180) AS bloqueo");
   if (control.nombre !== baseEsperada || Number(control.bloqueo) !== 1) throw new Error('No se pudo reservar la base de la demo.');
   execFileSync(process.execPath, ['scripts/migrate.mjs'], { stdio: 'inherit' });
+  // Probar la estructura sin leer ninguna fila antes de activar la compilación.
+  await db.query('SELECT curso_moodle_id FROM actas LIMIT 0');
+  await db.query('SELECT curso_moodle_id FROM salidas LIMIT 0');
+  await db.query('SELECT curso_moodle_id, resolucion, autorizado_por FROM reincorporaciones LIMIT 0');
+  await db.query('SELECT amonestacion_id, parte, registrado_por, folio, huella, creado FROM firmas_libro LIMIT 0');
 
   let cuentas;
   try {

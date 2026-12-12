@@ -62,7 +62,13 @@ test('asistencia de familia excluye lo interno, pendiente y duplicado. El mensaj
   assert.doesNotMatch(completo,/Privada|intern|Alumno de prueba|motivo|acciones/i);
 });
 test('el inicializador de la demo descubre la migración aditiva y sus sentencias separadas', () => {
-  const m = readMigrationFiles({migrationsFolder:'drizzle'}).find(m => m.folderMillis === 1748700000000);
+  const migraciones = readMigrationFiles({ migrationsFolder: 'drizzle' });
+  const m = migraciones[12];
+  // Drizzle toma el máximo de la base, no necesariamente la fecha del índice anterior.
+  for (let i = 12; i < migraciones.length; i++) {
+    assert.ok(migraciones[i].folderMillis > Math.max(...migraciones.slice(0, i).map(x => x.folderMillis)),
+      'La migración ' + i + ' se omitiría en una instalación ya inicializada');
+  }
   assert.equal(m?.sql.length,7);
   for (const sql of m!.sql) {
     assert.match(sql,/IF NOT EXISTS/i);
