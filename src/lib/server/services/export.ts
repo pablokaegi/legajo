@@ -1,12 +1,13 @@
 import PDFDocument from 'pdfkit';
 import * as XLSX from 'xlsx';
+import { indicadoresClase, origenObservacion } from '../../informes/familia.js';
 import type { Observacion } from '../db/schema.js';
 
-const ACTITUD_LABELS = ['', 'Muy bajo', 'Bajo', 'Regular', 'Bueno', 'Excelente'];
+const CONDUCTA_LABELS = ['', 'Muy bajo', 'Bajo', 'Regular', 'Bueno', 'Excelente'];
 const puntaje = (valor: number | null) => valor == null ? '—' : valor + '/5';
-const actitud = (valor: number | null) => valor == null
-  ? 'Sin observar' : puntaje(valor) + ' (' + (ACTITUD_LABELS[valor] ?? '') + ')';
-const tarea = (valor: boolean | null) => valor == null ? '—' : valor ? 'Sí' : 'No';
+const conducta = (valor: number | null) => valor == null
+  ? 'Sin observar' : puntaje(valor) + ' (' + (CONDUCTA_LABELS[valor] ?? '') + ')';
+const siNo = (valor: boolean | null) => valor == null ? '—' : valor ? 'Sí' : 'No';
 
 export function generarPDF(observaciones: Observacion[], titulo: string): Promise<Buffer> {
   return new Promise<Buffer>((resolve, reject) => {
@@ -22,46 +23,22 @@ export function generarPDF(observaciones: Observacion[], titulo: string): Promis
     doc.fontSize(9).font('Helvetica').text(`Generado: ${new Date().toLocaleDateString('es-AR')} — ${observaciones.length} registro/s`);
     doc.moveDown(1);
 
-    const colX = [40, 140, 310, 380, 430, 490];
-    const headers = ['Fecha', 'Alumno', 'Curso', 'Actitud', 'Tarea', 'Part.'];
-
-    doc.fontSize(8).font('Helvetica-Bold');
-    headers.forEach((h, i) => doc.text(h, colX[i], doc.y));
-    const tableTop = doc.y - 14;
-    doc.moveTo(40, tableTop + 12).lineTo(570, tableTop + 12).stroke();
-
-    let y = tableTop + 18;
-
-    doc.font('Helvetica');
+    // Una ficha por registro. La altura depende de los campos activados,
+    // el largo de los nombres y la nota interna (hasta 500 caracteres).
     for (const obs of observaciones) {
-      if (y > 750) {
-        doc.addPage();
-        y = 40;
-      }
-
-      doc.fontSize(8).fillColor('#000000');
-      doc.text(obs.fecha, colX[0], y, { width: 95 });
-      doc.text(obs.alumnoNombre, colX[1], y, { width: 165 });
-      doc.text(obs.cursoNombre, colX[2], y, { width: 65 });
-      doc.text(puntaje(obs.actitud), colX[3], y, { width: 45 });
-      doc.text(tarea(obs.tareaCompleta), colX[4], y, { width: 55 });
-      doc.text(puntaje(obs.participacion), colX[5], y, { width: 45 });
-
-      y += 14;
-
-      if (obs.observacionTexto) {
-        doc.fontSize(7).fillColor('#555555');
-        doc.text(`"${obs.observacionTexto}"`, colX[0], y, { width: 500 });
-        doc.fillColor('#000000');
-        y += 14;
-      }
-
-      y += 4;
+      const encabezado = [obs.fecha, obs.alumnoNombre, obs.cursoNombre, origenObservacion(obs)].join(' · ');
+      const indicadores = indicadoresClase(obs).map(i => i.texto).join('   /   ');
+      const nota = obs.observacionTexto ? 'Nota interna · ' + obs.observacionTexto : '';
+      const alto = doc.font('Helvetica-Bold').fontSize(10).heightOfString(encabezado)
+        + doc.font('Helvetica').fontSize(9).heightOfString(indicadores)
+        + doc.heightOfString(nota) + 24;
+      if (doc.y + alto > doc.page.height - 40) doc.addPage();
+      doc.font('Helvetica-Bold').fontSize(10).fillColor('#302047').text(encabezado);
+      doc.font('Helvetica').fontSize(9);
+      if (indicadores) doc.moveDown(0.25).fillColor('#222222').text(indicadores);
+      if (nota) doc.moveDown(0.25).fillColor('#555555').text(nota);
+      doc.moveDown(1);
     }
-
-    doc.fontSize(7).fillColor('#999999');
-    doc.text('Legajo — Sistema de observaciones docentes', 40, 780, { align: 'center' });
-
     doc.end();
   });
 }
@@ -71,17 +48,18 @@ export function generarXLS(observaciones: Observacion[]): Buffer {
     Fecha: obs.fecha,
     Alumno: obs.alumnoNombre,
     Curso: obs.cursoNombre,
-    Actitud: actitud(obs.actitud),
-    'Tarea completa': tarea(obs.tareaCompleta),
-    Participacion: puntaje(obs.participacion),
-    Observacion: obs.observacionTexto ?? ''
+    Origen: origenObservacion(obs),
+    'Tarea completa': siNo(obs.tareaCompleta),
+    Participación: puntaje(obs.participacion),
+    'Trabajo áulico': puntaje(obs.trabajoAulico),
+    Conducta: conducta(obs.actitud),
+    'Celular (advertencias)': obs.celular ?? '—',
+    'Llegada tarde': siNo(obs.llegadaTarde),
+    'Nota interna': obs.observacionTexto ?? ''
   }));
 
   const ws = XLSX.utils.json_to_sheet(rows);
-  ws['!cols'] = [
-    { wch: 12 }, { wch: 30 }, { wch: 25 },
-    { wch: 18 }, { wch: 15 }, { wch: 15 }, { wch: 50 }
-  ];
+  ws['!cols'] = [12, 30, 25, 22, 17, 16, 16, 20, 24, 15, 50].map(wch => ({ wch }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Observaciones');
   return XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' }) as Buffer;

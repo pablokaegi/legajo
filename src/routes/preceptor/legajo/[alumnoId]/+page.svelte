@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { indicadoresClase, origenObservacion } from '$lib/informes/familia.js';
   let { data } = $props();
   const legajo = $derived(data.legajo);
   const agrupamientos = $derived(data.agrupamientos);
@@ -130,13 +131,10 @@
             {#if obs.observacionTexto}
               <p class="text-sm text-gray-700">{obs.observacionTexto}</p>
             {/if}
-            {#if obs.actitud != null || obs.tareaCompleta != null || obs.participacion != null}
-              <div class="flex gap-3 text-xs text-gray-500 pt-1">
-                {#if obs.actitud != null}<span>Actitud: <strong>{obs.actitud}/5</strong></span>{/if}
-                {#if obs.tareaCompleta != null}<span>Tarea: <strong>{obs.tareaCompleta ? '✓' : '✗'}</strong></span>{/if}
-                {#if obs.participacion != null}<span>Participación: <strong>{obs.participacion}/5</strong></span>{/if}
-              </div>
-            {/if}
+            <div class="flex flex-wrap gap-3 text-xs text-gray-600 pt-1">
+              <strong>{origenObservacion(obs)}</strong>
+              {#each indicadoresClase(obs) as indicador}<span>{indicador.texto}</span>{/each}
+            </div>
           </div>
         {/each}
       </div>

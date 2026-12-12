@@ -1,5 +1,0 @@
-function e(e){return/^\d{4}-\d{2}-\d{2}$/.test(e)?e.split(`-`).reverse().join(`/`):`Fecha por confirmar`}function t(t,n,r){let i=[];return n.includes(`tareaCompleta`)&&t.tareaCompleta!=null&&i.push(t.tareaCompleta?`Tarea completa.`:`Tarea pendiente de completar.`),n.includes(`participacion`)&&t.participacion!=null&&i.push(`Participación · `+t.participacion+`/5`),n.includes(`actitud`)&&t.actitud!=null&&i.push(`Actitud · `+t.actitud+`/5`),r.trim()&&i.push(r.trim()),i.length?[`Informe de clase · `+e(t.fecha),t.alumnoNombre+` · `+t.cursoNombre,``,...i].join(`
-`):``}function n(t,n,r){let i=n.map(t=>[e(t.fecha),t.descripcion.trim(),...t.acuerdos?.trim()?[`Acuerdos · `+t.acuerdos.trim()]:[]].join(`
-`));return r.trim()&&i.push(r.trim()),i.length?[`Informe de acompañamiento · `+t,...i].join(`
-
-`):``}export{n,t as r,e as t};

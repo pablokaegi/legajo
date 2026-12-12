@@ -7,25 +7,38 @@ export type Clase = {
   actitud: number | null;
   participacion: number | null;
   tareaCompleta: boolean | null;
+  trabajoAulico?: number | null;
+  celular?: number | null;
+  llegadaTarde?: boolean | null;
 };
 
-export type CampoClase = 'actitud' | 'participacion' | 'tareaCompleta';
+export type CampoClase = 'actitud' | 'participacion' | 'tareaCompleta' | 'trabajoAulico' | 'celular' | 'llegadaTarde';
+
+export function origenObservacion(obs: { claseId?: number | null }): string {
+  return obs.claseId == null ? 'Observación puntual' : 'Planilla de clase';
+}
+
+export function indicadoresClase(clase: Pick<Clase, CampoClase>): { campo: CampoClase; texto: string }[] {
+  const indicadores: { campo: CampoClase; texto: string }[] = [];
+  if (clase.tareaCompleta != null) indicadores.push({
+    campo: 'tareaCompleta', texto: clase.tareaCompleta ? 'Tarea completa.' : 'Tarea pendiente de completar.'
+  });
+  if (clase.participacion != null) indicadores.push({ campo: 'participacion', texto: 'Participación · ' + clase.participacion + '/5' });
+  if (clase.trabajoAulico != null) indicadores.push({ campo: 'trabajoAulico', texto: 'Trabajo áulico · ' + clase.trabajoAulico + '/5' });
+  if (clase.actitud != null) indicadores.push({ campo: 'actitud', texto: 'Conducta · ' + clase.actitud + '/5' });
+  if (clase.celular != null) indicadores.push({
+    campo: 'celular', texto: 'Uso del celular · ' + clase.celular + (clase.celular === 1 ? ' advertencia' : ' advertencias')
+  });
+  if (clase.llegadaTarde != null) indicadores.push({ campo: 'llegadaTarde', texto: 'Llegada tarde · ' + (clase.llegadaTarde ? 'Sí' : 'No') });
+  return indicadores;
+}
 
 export function fechaFamilia(fecha: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha.split('-').reverse().join('/') : 'Fecha por confirmar';
 }
 
 export function mensajeClase(clase: Clase, campos: CampoClase[], mensaje: string): string {
-  const detalles: string[] = [];
-  if (campos.includes('tareaCompleta') && clase.tareaCompleta != null) {
-    detalles.push(clase.tareaCompleta ? 'Tarea completa.' : 'Tarea pendiente de completar.');
-  }
-  if (campos.includes('participacion') && clase.participacion != null) {
-    detalles.push('Participación · ' + clase.participacion + '/5');
-  }
-  if (campos.includes('actitud') && clase.actitud != null) {
-    detalles.push('Actitud · ' + clase.actitud + '/5');
-  }
+  const detalles = indicadoresClase(clase).filter(i => campos.includes(i.campo)).map(i => i.texto);
   if (mensaje.trim()) detalles.push(mensaje.trim());
   if (!detalles.length) return '';
   return [

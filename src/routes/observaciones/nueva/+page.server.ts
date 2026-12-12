@@ -4,7 +4,8 @@ import {
   crearObservacionesBulk,
   ObservacionBaseSchema
 } from '$lib/server/services/observaciones.js';
-import { cursosVisiblesPara, puedeCrearObservacion, puedeVerCurso } from '$lib/server/services/authz.js';
+import { cursosVisiblesPara, puedeCrearObservacion, puedeEvaluarConRoles, puedeEvaluarCurso, puedeVerCurso, rolesDe } from '$lib/server/services/authz.js';
+import { leerIndicadores, tieneIndicadores } from '$lib/informes/puntual.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url, locals, setHeaders }) => {
@@ -24,9 +25,11 @@ export const load: PageServerLoad = async ({ url, locals, setHeaders }) => {
     : [];
   const alumno = estudiantes.find((a) => a.id === alumnoId);
   const encontrados = estudiantes.filter((a) => alumnoIds.has(a.id));
+  const roles = await rolesDe(locals.usuario.usuarioId);
 
   return {
     cursos,
+    evaluables: cursos.filter(c => puedeEvaluarConRoles(roles, c.id)).map(c => c.id),
     preselect: {
       cursoId: curso?.id ?? null,
       alumnoId: alumno?.id ?? null,
@@ -56,20 +59,23 @@ export const actions: Actions = {
       if (!Array.isArray(parsed) || parsed.length === 0) {
         return fail(400, { error: 'Debe seleccionar al menos un alumno' });
       }
-      alumnoIds = parsed.map((a: { alumnoMoodleId: unknown }) => Number(a.alumnoMoodleId));
+      alumnoIds = parsed.map(a => a?.alumnoMoodleId);
+      if (alumnoIds.some(id => !Number.isSafeInteger(id) || id <= 0) || new Set(alumnoIds).size !== alumnoIds.length) {
+        return fail(400, { error: 'La selección contiene alumnos inválidos o repetidos.' });
+      }
     } catch {
       return fail(400, { error: 'Datos de alumnos inválidos' });
     }
 
-    // Campos de evaluación opcionales
-    const usarEval = formData.get('usarEvaluacion') === '1';
+    const indicadores = leerIndicadores(formData);
+    if (!indicadores.success || formData.has('claseId')) {
+      return fail(400, { error: 'Revisá los indicadores de la observación puntual.' });
+    }
 
     const base = {
       cursoMoodleId: Number(formData.get('cursoMoodleId')),
       cursoNombre: String(formData.get('cursoNombre') ?? ''),
-      actitud: usarEval ? parseInt(String(formData.get('actitud') ?? ''), 10) : null,
-      tareaCompleta: usarEval ? formData.get('tareaCompleta') === 'true' : null,
-      participacion: usarEval ? parseInt(String(formData.get('participacion') ?? ''), 10) : null,
+      ...indicadores.data,
       observacionTexto: String(formData.get('observacionTexto') ?? '').trim() || null,
       fecha: String(formData.get('fecha') ?? '')
     };
@@ -84,6 +90,13 @@ export const actions: Actions = {
 
     if (!(await puedeVerCurso(locals.usuario.usuarioId, parsed.data.cursoMoodleId))) {
       return fail(403, { error: 'No tenés permiso para registrar observaciones en este curso.' });
+    }
+    const evalua = tieneIndicadores(parsed.data);
+    if (evalua && !(await puedeEvaluarCurso(locals.usuario.usuarioId, parsed.data.cursoMoodleId))) {
+      return fail(403, { error: 'Solo puede evaluar el docente de la materia o un administrador.' });
+    }
+    if (!evalua && !parsed.data.observacionTexto) {
+      return fail(400, { error: 'Escribí una nota interna o activá algún indicador.' });
     }
     let padron;
     try {

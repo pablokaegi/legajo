@@ -12,7 +12,7 @@ Guía de la demo · 12 de diciembre de 2026
 
 | Área | Dónde empezar | Información que se puede preparar |
 | --- | --- | --- |
-| Docencia | [Historial](https://legajo.alere.prod.page/observaciones/historial), abrir una observación | Selección de tarea, participación y actitud, o una síntesis redactada para ese estudiante. La nota libre original queda en Legajo. |
+| Docencia | [Historial](https://legajo.alere.prod.page/observaciones/historial), abrir una observación | Selección de tarea, participación, trabajo áulico, conducta, advertencias por uso del celular y llegada tarde, o una síntesis redactada para ese estudiante. La nota libre original queda en Legajo. |
 | Gabinete | [Casos](https://legajo.alere.prod.page/gabinete/casos), informe para la familia | Elegir entre los registros marcados para familia y redactar un mensaje. En situaciones de protección se indica el circuito institucional. El informe para Dirección queda separado. |
 | Preceptoría | [Informe individual](https://legajo.alere.prod.page/preceptor/familias), elegir mes | Días de ausencia, llegada tarde y salida anticipada confirmados y públicos. Opcionalmente se puede incluir cantidad de amonestaciones, fechas de reincorporación autorizadas o una invitación para revisar un acta. El nombre aparece al imprimir el informe individual. |
 | Viajes | [Salidas y viajes](https://legajo.alere.prod.page/institucional/salidas) | Solicitud individual con enlace de entrega. No adjuntes la lista de estudiantes. |

@@ -83,7 +83,7 @@ function conducta(d: DatosAlumnoAlerta): Indicador {
   if (grave >= 1 || total >= 3) return { nivel: 'alerta', detalle: resumen };
   if (total >= 1) return { nivel: 'atencion', detalle: resumen };
   if (d.actitud != null && d.actitud <= UMBRALES.observacionBaja)
-    return { nivel: 'atencion', detalle: `Actitud observada baja (promedio ${d.actitud} de 5).` };
+    return { nivel: 'atencion', detalle: `Conducta observada baja (promedio ${d.actitud} de 5).` };
   return { nivel: 'ok', detalle: 'Sin amonestaciones recientes.' };
 }
 

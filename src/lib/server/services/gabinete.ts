@@ -297,7 +297,8 @@ export async function alertaDelCurso(
         tarea: observaciones.tareaCompleta
       })
       .from(observaciones)
-      .where(and(inArray(observaciones.alumnoMoodleId, ids), eq(observaciones.cursoMoodleId, cursoId))),
+      // Los óptimos por excepción no deben diluir señales del registro puntual.
+      .where(and(inArray(observaciones.alumnoMoodleId, ids), eq(observaciones.cursoMoodleId, cursoId), isNull(observaciones.claseId))),
     lecturaSocial(cursoId, roster),
     opciones.conNotas ? obtenerNotasMoodle(cursoId, ids) : Promise.resolve(null)
   ]);

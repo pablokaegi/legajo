@@ -13,6 +13,8 @@ Los servicios actualizan por separado. Es posible que durante unos minutos sirva
 
 ## Comprobar matrícula y notas
 
+La [guía de la planilla de clase](PLANILLA.md) explica la carga grupal, la selección de sumativas de Moodle y la consulta del promedio por docente desde el gabinete.
+
 En [Estado de Moodle](https://legajo.alere.prod.page/admin/status), una cuenta administradora puede ver el número de estudiantes activos y comprobar que el oral figure en un informe real del curso. La comprobación usa el servicio de lectura y consulta un solo informe. No guarda la nota ni muestra la identidad del estudiante en el diagnóstico.
 
 El listado de alumnos y los informes se consultan en Moodle al abrir o recargar la vista. La lista de cursos admite hasta una hora de caché. En Ciencias el rol de lectura necesita ver participantes, calificaciones y las actividades de tarea y cuestionario. Si aparece solo el total del curso, revisá los permisos de vista de cada actividad. El rol de lectura no necesita calificar.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { indicadoresClase, origenObservacion } from '$lib/informes/familia.js';
   import { goto } from '$app/navigation';
   import InformeClase from './InformeClase.svelte';
 
@@ -60,8 +61,6 @@
       exportando = false;
     }
   }
-
-  const actitudLabel = (v: number) => ['', '😐', '🙂', '😊', '😄', '🌟'][v] ?? v;
 </script>
 
 <svelte:head>
@@ -166,27 +165,11 @@
             </div>
           </div>
 
-          <div class="flex gap-4 text-sm">
-            <div class="flex items-center gap-1">
-              <span class="text-gray-500">Actitud</span>
-              {#if obs.actitud != null}
-                <span class="font-semibold text-indigo-600">{obs.actitud}/5</span>
-                <span>{actitudLabel(obs.actitud)}</span>
-              {:else}—{/if}
-            </div>
-            <div class="flex items-center gap-1">
-              <span class="text-gray-500">Part.</span>
-              <span class="font-semibold text-indigo-600">{obs.participacion == null ? '—' : obs.participacion + '/5'}</span>
-            </div>
-            <div class="flex items-center gap-1">
-              {#if obs.tareaCompleta == null}
-                <span class="text-gray-500">Tarea —</span>
-              {:else if obs.tareaCompleta}
-                <span class="badge-ok">Tarea ✓</span>
-              {:else}
-                <span class="badge-error">Tarea ✗</span>
-              {/if}
-            </div>
+          <p class="text-xs font-medium text-indigo-700">{origenObservacion(obs)}</p>
+          <div class="flex flex-wrap gap-2 text-sm">
+            {#each indicadoresClase(obs) as indicador}
+              <span class="rounded-md bg-gray-100 px-2 py-1 text-gray-800">{indicador.texto}</span>
+            {/each}
           </div>
 
           {#if obs.observacionTexto}

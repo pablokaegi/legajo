@@ -1,0 +1,1 @@
+var e=new Intl.DateTimeFormat(`sv-SE`,{timeZone:`America/Argentina/Cordoba`,year:`numeric`,month:`2-digit`,day:`2-digit`}),t=(t=new Date)=>e.format(t);export{t};

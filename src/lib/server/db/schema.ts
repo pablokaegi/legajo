@@ -69,8 +69,40 @@ export const sessions = mysqlTable('sessions', {
 }));
 
 // ─── Observaciones ────────────────────────────────────────────────────────────
+export const clasesAula = mysqlTable('clases_aula', {
+  id: int('id').primaryKey().autoincrement(),
+  usuarioId: int('usuario_id').notNull().references(() => usuarios.id),
+  cursoMoodleId: int('curso_moodle_id').notNull(),
+  fecha: varchar('fecha', { length: 10 }).notNull(),
+  bloque: tinyint('bloque').notNull(),
+  activos: varchar('activos', { length: 100 }).notNull(),
+  revision: int('revision').notNull().default(1),
+  actualizado: timestamp('actualizado').defaultNow().notNull()
+}, t => ({
+  unica: uniqueIndex('uq_aula_clase').on(t.cursoMoodleId, t.usuarioId, t.fecha, t.bloque)
+}));
+
+export const criteriosAula = mysqlTable('criterios_aula', {
+  id: int('id').primaryKey().autoincrement(),
+  usuarioId: int('usuario_id').notNull().references(() => usuarios.id),
+  cursoMoodleId: int('curso_moodle_id').notNull(),
+  anio: int('anio').notNull(),
+  desde: varchar('desde', { length: 10 }).notNull(),
+  hasta: varchar('hasta', { length: 10 }).notNull(),
+  peso: tinyint('peso').notNull(),
+  items: text('items').notNull(),
+  puntuales: boolean('puntuales').notNull().default(false),
+  revision: int('revision').notNull().default(1)
+}, t => ({
+  unico: uniqueIndex('uq_aula_criterios').on(t.cursoMoodleId, t.usuarioId, t.anio)
+}));
+
 export const observaciones = mysqlTable('observaciones', {
   id: int('id').primaryKey().autoincrement(),
+  claseId: int('clase_id').references(() => clasesAula.id),
+  celular: tinyint('celular'),
+  llegadaTarde: boolean('llegada_tarde'),
+  trabajoAulico: tinyint('trabajo_aulico'),
   usuarioId: int('usuario_id').notNull().references(() => usuarios.id),
   alumnoMoodleId: int('alumno_moodle_id').notNull(),
   alumnoNombre: varchar('alumno_nombre', { length: 200 }).notNull(),
@@ -85,6 +117,7 @@ export const observaciones = mysqlTable('observaciones', {
 }, (t) => ({
   idxAlumno: index('idx_obs_alumno').on(t.alumnoMoodleId, t.fecha),
   idxCurso: index('idx_obs_curso').on(t.cursoMoodleId, t.fecha),
+  unicaClase: uniqueIndex('uq_clase_alumno').on(t.claseId, t.alumnoMoodleId),
   idxUsuario: index('idx_obs_usuario').on(t.usuarioId, t.fecha)
 }));
 

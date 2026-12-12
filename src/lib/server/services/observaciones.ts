@@ -3,20 +3,18 @@ import { error } from '@sveltejs/kit';
 import { alcanceCursos, esDirectivoOAdmin, esStaff } from './authz.js';
 import { listarAlumnosDeCurso, listarCursos } from './cursos.js';
 import { fechaDeClaseValida } from '../../informes/fecha.js';
+import { IndicadoresPuntuales } from '../../informes/puntual.js';
 import { z } from 'zod';
 import { db } from '../db/index.js';
 import { observaciones } from '../db/schema.js';
 import type { Observacion } from '../db/schema.js';
 
-export const ObservacionSchema = z.object({
+export const ObservacionSchema = IndicadoresPuntuales.extend({
   alumnoMoodleId: z.number().int().positive(),
   alumnoNombre: z.string().min(1).max(200),
   cursoMoodleId: z.number().int().positive(),
   cursoNombre: z.string().min(1).max(200),
-  actitud: z.number().int().min(1).max(5).optional().nullable(),
-  tareaCompleta: z.boolean().optional().nullable(),
-  participacion: z.number().int().min(1).max(5).optional().nullable(),
-  observacionTexto: z.string().max(500).optional().nullable(),
+  observacionTexto: z.string().trim().max(500).optional().nullable(),
   fecha: z.string().refine(val => fechaDeClaseValida(val), 'Elegí una fecha válida hasta hoy.')
 });
 

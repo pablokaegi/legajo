@@ -4,7 +4,8 @@ import {
   obtenerHistorialFiltrado,
   ObservacionSchema
 } from '$lib/server/services/observaciones.js';
-import { puedeCrearObservacion, puedeVerCurso } from '$lib/server/services/authz.js';
+import { puedeCrearObservacion, puedeEvaluarCurso, puedeVerCurso } from '$lib/server/services/authz.js';
+import { tieneIndicadores } from '$lib/informes/puntual.js';
 import { verificarAlumnosDelCurso } from '$lib/server/services/cursos.js';
 import type { RequestHandler } from './$types';
 
@@ -41,6 +42,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ error: 'JSON invalido' }, { status: 400 });
   }
 
+  if (body && typeof body === 'object' && 'claseId' in body) {
+    return json({ error: 'Esta ruta solo admite observaciones puntuales.' }, { status: 422 });
+  }
   const parsed = ObservacionSchema.safeParse(body);
   if (!parsed.success) {
     return json(
@@ -52,6 +56,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const { cursoMoodleId, alumnoMoodleId } = parsed.data;
   if (!(await puedeVerCurso(locals.usuario.usuarioId, cursoMoodleId))) {
     return json({ error: 'No tenés permiso para registrar observaciones en este curso.' }, { status: 403 });
+  }
+  const evalua = tieneIndicadores(parsed.data);
+  if (evalua && !(await puedeEvaluarCurso(locals.usuario.usuarioId, cursoMoodleId))) {
+    return json({ error: 'Sin permiso para evaluar en esta materia.' }, { status: 403 });
+  }
+  if (!evalua && !parsed.data.observacionTexto) {
+    return json({ error: 'Falta una nota interna o algún indicador.' }, { status: 422 });
   }
   let padron;
   try {

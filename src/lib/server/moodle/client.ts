@@ -32,6 +32,14 @@ function getAdapterInstance(): IMoodleAdapter {
   return _adapter;
 }
 
+function visibles(grades: MoodleUserGrades): MoodleUserGrades {
+  return {
+    ...grades,
+    gradeitems: grades.gradeitems.filter(i => !i.gradeishidden && !i.gradehiddenbydate).map(i =>
+      i.gradeneedsupdate ? { ...i, graderaw: null, gradepercent: null, gradeformatted: '', feedback: null } : i)
+  };
+}
+
 // ─── Cache en memoria para getSiteInfo (sobrevive HMR) ───────────────────────
 const SITE_INFO_TTL_MS = 5 * 60 * 1000; // 5 minutos
 
@@ -167,14 +175,23 @@ export const moodle = {
     try {
       const grades = await getAdapterInstance().getGradeItems(courseId, userId);
       await logSync('grade_items', 'ok', `Notas de usuario ${userId} en curso ${courseId}`);
-      return {
-        ...grades,
-        gradeitems: grades.gradeitems.filter(i => !i.gradeishidden && !i.gradehiddenbydate).map(i =>
-          i.gradeneedsupdate ? { ...i, graderaw: null, gradepercent: null, gradeformatted: '', feedback: null } : i)
-      };
+      return visibles(grades);
     } catch (err) {
       const msg = toMoodleErrorMessage(err);
       await logSync('grade_items', 'error', msg, { courseId, userId });
+      throw err;
+    }
+  },
+
+  async getGradeItemsForCourse(courseId: number, activeUserIds: number[]): Promise<MoodleUserGrades[]> {
+    try {
+      const adapter = getAdapterInstance();
+      if (!adapter.getGradeItemsForCourse) return [];
+      const reports = await adapter.getGradeItemsForCourse(courseId, activeUserIds);
+      await logSync('grade_items', 'ok', `${reports.length} informes en curso ${courseId}`);
+      return reports.map(visibles);
+    } catch (err) {
+      await logSync('grade_items', 'error', 'No se pudo obtener el informe del curso.', { courseId });
       throw err;
     }
   }

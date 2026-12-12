@@ -27,6 +27,8 @@ export function normalizarItemCalificacion(item: MoodleGradeItemRest): MoodleGra
     itemnumber: item.itemnumber,
     idnumber: typeof item.idnumber === 'string' ? item.idnumber.trim() || null : null,
     scaleid: item.scaleid ?? null,
+    outcomeid: item.outcomeid ?? null,
+    status: typeof item.status === 'string' ? item.status.trim().toLowerCase() : null,
     gradedategraded: item.gradedategraded && Number.isSafeInteger(item.gradedategraded) &&
       item.gradedategraded > 0 && Number.isFinite(new Date(item.gradedategraded * 1000).getTime())
       ? item.gradedategraded : null,

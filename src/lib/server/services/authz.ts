@@ -203,10 +203,14 @@ export async function puedeVerCurso(usuarioId: number, cursoMoodleId: number): P
   return alcance === null || alcance.includes(cursoMoodleId);
 }
 
-export async function puedeEvaluarCurso(usuarioId: number, cursoMoodleId: number): Promise<boolean> {
+export function puedeEvaluarConRoles(rs: RolConAlcance[], cursoMoodleId: number): boolean {
   if (!Number.isSafeInteger(cursoMoodleId) || cursoMoodleId <= 0) return false;
   const scope = alcanceCurso(cursoMoodleId);
-  return (await rolesDe(usuarioId)).some((r) => r.rol === 'admin' || (r.rol === 'docente' && r.scope === scope));
+  return rs.some((r) => r.rol === 'admin' || (r.rol === 'docente' && r.scope === scope));
+}
+
+export async function puedeEvaluarCurso(usuarioId: number, cursoMoodleId: number): Promise<boolean> {
+  return puedeEvaluarConRoles(await rolesDe(usuarioId), cursoMoodleId);
 }
 
 /** Para familia, las notas requieren vínculo verificado y pertenencia al curso en la ruta. */

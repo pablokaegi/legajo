@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { indicadoresClase, origenObservacion } from '$lib/informes/familia.js';
   import { enhance } from '$app/forms';
   import SelectorCategorias from '$lib/components/SelectorCategorias.svelte';
 
@@ -109,8 +110,8 @@
       {#each l.observaciones.slice(0, 8) as o}
         <p class="text-xs text-gray-700">
           {fecha(o.fecha)} · {o.cursoNombre}
-          {#if o.actitud != null} · actitud {o.actitud}/5{/if}
-          {#if o.participacion != null} · participación {o.participacion}/5{/if}
+          · {origenObservacion(o)}
+          {#each indicadoresClase(o) as indicador} · {indicador.texto}{/each}
           {#if o.observacionTexto} — {o.observacionTexto}{/if}
         </p>
       {/each}

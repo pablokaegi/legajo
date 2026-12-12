@@ -52,6 +52,7 @@
     </p>
     <p class="text-xs text-gray-700">Ante una situación urgente, activá el protocolo institucional sin esperar que aumente el puntaje.</p>
     <div class="flex flex-wrap gap-2 pt-1">
+      <a href="/cursos/{data.cursoId}/promedio" class="text-sm font-bold text-indigo-800 underline underline-offset-2">Notas y promedio por docente</a>
       <a href="/gabinete/guia" class="text-xs font-semibold text-indigo-700 underline underline-offset-2">Abrir la hoja de ruta de apoyos</a>
       <a href="/aula/{data.cursoId}" class="text-xs text-indigo-700 hover:underline">🪑 Plano del aula</a>
       <a href="/agrupamientos/curso/{data.cursoId}" class="text-xs text-indigo-700 hover:underline">📈 Evolución de vínculos</a>
@@ -68,11 +69,11 @@
           ausencias se activa alerta. Se cuentan registros, que pueden repetirse el mismo día. Para calcular
           el porcentaje de ausencias, verificá los días de clase previstos y los días efectivamente ausentes.</li>
         <li><strong>Conducta.</strong> Una amonestación en 60 días activa atención. Si es grave o hay al menos
-          tres en ese período, se activa alerta. Un promedio de actitud de {data.umbrales.observacionBaja}/5
-          o menos en las observaciones de 90 días también activa atención.</li>
+          tres en ese período, se activa alerta. Un promedio de conducta de {data.umbrales.observacionBaja}/5
+          o menos en las observaciones puntuales de 90 días también activa atención.</li>
         <li><strong>Rendimiento.</strong> Al sumar Moodle se usa el porcentaje del total del curso antes
           de redondear. Por debajo del {data.umbrales.notaAtencion} % se activa atención y por debajo del
-          {data.umbrales.notaAlerta} %, alerta. Las observaciones de 90 días también activan atención si
+          {data.umbrales.notaAlerta} %, alerta. Las observaciones puntuales de 90 días también activan atención si
           el porcentaje registrado de tareas completas queda por debajo del 50 % o la participación
           promedio es de {data.umbrales.observacionBaja}/5 o menos.</li>
         <li><strong>Vínculos.</strong> Legajo revisa las últimas tres sesiones de nominación y omite las que

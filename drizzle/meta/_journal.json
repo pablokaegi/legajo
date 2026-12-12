@@ -92,6 +92,13 @@
       "when": 1797101657382,
       "tag": "0012_preceptoria",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1797103450000,
+      "tag": "0013_planilla_aula",
+      "breakpoints": true
     }
   ]
 }

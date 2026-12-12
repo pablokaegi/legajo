@@ -1,23 +1,26 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import type { CampoClase } from '$lib/informes/familia.js';
+  import type { PageProps } from './$types';
   import { enhance } from '$app/forms';
   import { hoyDeClase } from '$lib/informes/fecha.js';
   import type { MoodleUser } from '$lib/server/moodle/types';
 
-  let { data, form } = $props();
+  let { data, form }: PageProps = $props();
+  const inicial = untrack(() => data.preselect);
 
   // Preselect individual (ícono ✏️ de un alumno) → ir directo al paso 3
-  const preselectSingle = !!(data.preselect.cursoId && data.preselect.alumnoId);
+  const preselectSingle = !!(inicial.cursoId && inicial.alumnoId);
   // Preselect bulk (barra de acciones del curso) → ir directo al paso 3 con varios alumnos
-  const preselectBulk   = !!(data.preselect.cursoId && data.preselect.alumnos?.length);
+  const preselectBulk   = !!(inicial.cursoId && inicial.alumnos?.length);
 
   let paso = $state((preselectSingle || preselectBulk) ? 3 : 1);
 
   let cursoSeleccionado = $state<{ id: number; nombre: string } | null>(
-    data.preselect.cursoId
+    inicial.cursoId
       ? {
-          id: data.preselect.cursoId,
-          nombre: data.preselect.cursoNombre ??
-            data.cursos.find((c: { id: number; fullname: string }) => c.id === data.preselect.cursoId)?.fullname ?? ''
+          id: inicial.cursoId,
+          nombre: inicial.cursoNombre ?? ''
         }
       : null
   );
@@ -26,16 +29,16 @@
   let alumnos = $state<MoodleUser[]>([]);
   let seleccionados = $state<Set<number>>(
     preselectSingle
-      ? new Set([data.preselect.alumnoId!])
+      ? new Set([inicial.alumnoId!])
       : preselectBulk
-        ? new Set(data.preselect.alumnos!.map((a: { id: number }) => a.id))
+        ? new Set(inicial.alumnos!.map((a: { id: number }) => a.id))
         : new Set()
   );
   let alumnosNombres = $state<Map<number, string>>(
     preselectSingle
-      ? new Map([[data.preselect.alumnoId!, data.preselect.alumnoNombre ?? '']])
+      ? new Map([[inicial.alumnoId!, inicial.alumnoNombre ?? '']])
       : preselectBulk
-        ? new Map(data.preselect.alumnos!.map((a: { id: number; fullname: string }) => [a.id, a.fullname]))
+        ? new Map(inicial.alumnos!.map((a: { id: number; fullname: string }) => [a.id, a.fullname]))
         : new Map()
   );
 
@@ -45,10 +48,27 @@
   let busquedaCurso = $state('');
 
   // Campos del formulario
-  let usarEvaluacion = $state(false);   // OFF por defecto
-  let actitud = $state(3);
-  let tareaCompleta = $state(true);
-  let participacion = $state(3);
+  const escala = ['1', '2', '3', '4', '5'].map(valor => ({ valor, texto: valor }));
+  const criterios: { campo: CampoClase; nombre: string; opciones: { valor: string; texto: string }[] }[] = [
+    { campo: 'tareaCompleta', nombre: 'Tarea', opciones: [
+      { valor: 'true', texto: 'Completa' }, { valor: 'false', texto: 'Incompleta' }
+    ] },
+    { campo: 'participacion', nombre: 'Participación', opciones: escala },
+    { campo: 'trabajoAulico', nombre: 'Trabajo áulico', opciones: escala },
+    { campo: 'actitud', nombre: 'Conducta', opciones: escala },
+    { campo: 'celular', nombre: 'Celular · advertencias', opciones:
+      ['0', '1', '2', '3'].map(valor => ({ valor, texto: valor })) },
+    { campo: 'llegadaTarde', nombre: 'Llegada tarde', opciones: [
+      { valor: 'false', texto: 'No' }, { valor: 'true', texto: 'Sí' }
+    ] }
+  ];
+  let activos = $state<Partial<Record<CampoClase, boolean>>>({});
+  let valores = $state<Record<CampoClase, string>>({
+    actitud: '5', tareaCompleta: 'true', participacion: '5', trabajoAulico: '5', celular: '0', llegadaTarde: 'false'
+  });
+  const puedeEvaluar = $derived(!!cursoSeleccionado && data.evaluables.includes(cursoSeleccionado.id));
+  const conIndicadores = $derived(puedeEvaluar && criterios.some(({ campo }) => activos[campo]));
+  const excepciones = $derived(seleccionados.size ? '?alumnos=' + [...seleccionados].join(',') : '');
   let observacionTexto = $state('');
   let fecha = $state(hoyDeClase());
   let guardando = $state(false);
@@ -56,6 +76,8 @@
   // ─── Cargar alumnos al seleccionar curso ────────────────────────────────────
   async function seleccionarCurso(id: number, nombre: string) {
     cursoSeleccionado = { id, nombre };
+    activos = {};
+    observacionTexto = '';
     cargandoAlumnos = true;
     errorAlumnos = null;
     alumnos = [];
@@ -83,7 +105,7 @@
   }
 
   function seleccionarTodos() {
-    seleccionados = new Set(alumnosFiltrados.map(a => a.id));
+    seleccionados = new Set([...seleccionados, ...alumnosFiltrados.map(a => a.id)]);
   }
 
   function deseleccionarTodos() {
@@ -117,7 +139,6 @@
     [...seleccionados].map(id => alumnosNombres.get(id) ?? '').filter(Boolean)
   );
 
-  const ESCALA = [1, 2, 3, 4, 5];
   const ESCALA_LABELS = ['Muy bajo', 'Bajo', 'Regular', 'Bueno', 'Excelente'];
 </script>
 
@@ -129,7 +150,7 @@
   <!-- Encabezado con progreso -->
   <div>
     <div class="flex items-center gap-2 mb-1">
-      {#if paso > 1 && !preselectSingle}
+      {#if paso > 1 && !preselectSingle && !preselectBulk}
         <button onclick={() => { paso = paso - 1; }} class="text-indigo-600 text-sm">← Volver</button>
       {/if}
       <h1 class="text-xl font-bold text-gray-900">Nueva observación</h1>
@@ -143,6 +164,19 @@
       Paso {paso} de 3{paso === 2 && seleccionados.size > 0 ? ` — ${seleccionados.size} seleccionado/s` : ''}
     </p>
   </div>
+
+  {#if paso > 1 && cursoSeleccionado && puedeEvaluar}
+    <aside class="flex flex-wrap items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
+      <div class="min-w-48 flex-1">
+        <p class="text-sm font-semibold text-indigo-900">Recomendado para registrar toda la clase</p>
+        <p class="mt-1 text-sm text-indigo-800">Marcá solo las excepciones. Al cerrar la planilla, el resto de los presentes recibe el valor óptimo en los criterios activos.</p>
+        {#if seleccionados.size}
+          <p class="mt-1 text-xs text-indigo-700">Se lleva solo la selección de {seleccionados.size} estudiante/s a la planilla.</p>
+        {/if}
+      </div>
+      <a class="btn-primary text-center" href="/cursos/{cursoSeleccionado.id}/clase{excepciones}">Evaluar por curso</a>
+    </aside>
+  {/if}
 
   <!-- ── PASO 1: Seleccionar curso ─────────────────────────────────────────── -->
   {#if paso === 1}
@@ -168,15 +202,20 @@
       {:else}
         <div class="space-y-2">
           {#each cursosFiltrados as curso}
-            <button
-              onclick={() => seleccionarCurso(curso.id, curso.fullname)}
-              class="card w-full text-left hover:border-indigo-300 transition-colors
-                     {cargandoAlumnos ? 'opacity-50 cursor-wait' : ''}"
-              disabled={cargandoAlumnos}
-            >
-              <p class="font-medium text-gray-900">{curso.displayname || curso.fullname}</p>
-              <p class="text-xs text-gray-400">{curso.shortname}</p>
-            </button>
+            <div class="card flex items-center gap-3 flex-wrap">
+              <button
+                onclick={() => seleccionarCurso(curso.id, curso.fullname)}
+                class="min-w-44 flex-1 text-left {cargandoAlumnos ? 'opacity-50 cursor-wait' : ''}"
+                disabled={cargandoAlumnos}
+              >
+                <span class="block font-medium text-gray-900">{curso.displayname || curso.fullname}</span>
+                <span class="block text-xs text-gray-600">{curso.shortname} · Observación puntual →</span>
+              </button>
+              {#if data.evaluables.includes(curso.id)}
+                <a class="rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+                  href="/cursos/{curso.id}/clase">Evaluar por curso</a>
+              {/if}
+            </div>
           {/each}
         </div>
       {/if}
@@ -224,6 +263,7 @@
     <div class="space-y-2">
       {#each alumnosFiltrados as alumno}
         <button
+          aria-pressed={seleccionados.has(alumno.id)}
           onclick={() => toggleAlumno(alumno.id)}
           class="card w-full text-left flex items-center gap-3 transition-colors
                  {seleccionados.has(alumno.id) ? 'border-indigo-400 bg-indigo-50' : 'hover:border-indigo-200'}"
@@ -276,97 +316,56 @@
       <input type="hidden" name="cursoMoodleId" value={cursoSeleccionado?.id} />
       <input type="hidden" name="cursoNombre" value={cursoSeleccionado?.nombre} />
       <input type="hidden" name="alumnos" value={JSON.stringify(alumnosPayload)} />
-      <input type="hidden" name="usarEvaluacion" value={usarEvaluacion ? '1' : '0'} />
-
-      <!-- Toggle evaluación -->
-      <div class="flex items-center justify-between bg-gray-50 rounded-xl px-4 py-3 border border-gray-200">
-        <div>
-          <p class="text-sm font-medium text-gray-800">Incluir evaluación</p>
-          <p class="text-xs text-gray-400">Actitud, tarea y participación</p>
-        </div>
-        <button
-          type="button"
-          onclick={() => { usarEvaluacion = !usarEvaluacion; }}
-          class="relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors duration-200
-                 {usarEvaluacion ? 'bg-indigo-600' : 'bg-gray-300'}"
-          role="switch"
-          aria-checked={usarEvaluacion}
-          aria-label="Activar evaluación"
-        >
-          <span
-            class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200
-                   {usarEvaluacion ? 'translate-x-6' : 'translate-x-1'}"
-          ></span>
-        </button>
-      </div>
-
-      {#if usarEvaluacion}
-        <!-- Actitud -->
-        <div>
-          <label class="form-label">Actitud</label>
-          <div class="flex gap-2 mt-1">
-            {#each ESCALA as val}
-              <button
-                type="button"
-                onclick={() => { actitud = val; }}
-                class="flex-1 py-2.5 rounded-lg border text-sm font-medium transition-colors
-                       {actitud === val
-                         ? 'bg-indigo-600 border-indigo-600 text-white'
-                         : 'bg-white border-gray-300 text-gray-700 hover:border-indigo-300'}"
-              >{val}</button>
-            {/each}
-          </div>
-          <p class="text-xs text-gray-400 mt-1">{ESCALA_LABELS[actitud - 1]}</p>
-          <input type="hidden" name="actitud" value={actitud} />
-        </div>
-
-        <!-- Tarea -->
-        <div>
-          <label class="form-label">Tarea</label>
-          <div class="flex gap-2 mt-1">
-            <button
-              type="button"
-              onclick={() => { tareaCompleta = true; }}
-              class="flex-1 py-2.5 rounded-lg border text-sm font-medium transition-colors
-                     {tareaCompleta ? 'bg-green-600 border-green-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-green-300'}"
-            >✓ Completa</button>
-            <button
-              type="button"
-              onclick={() => { tareaCompleta = false; }}
-              class="flex-1 py-2.5 rounded-lg border text-sm font-medium transition-colors
-                     {!tareaCompleta ? 'bg-red-500 border-red-500 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-red-300'}"
-            >✗ Incompleta</button>
-          </div>
-          <input type="hidden" name="tareaCompleta" value={tareaCompleta} />
-        </div>
-
-        <!-- Participación -->
-        <div>
-          <label class="form-label">Participación</label>
-          <div class="flex gap-2 mt-1">
-            {#each ESCALA as val}
-              <button
-                type="button"
-                onclick={() => { participacion = val; }}
-                class="flex-1 py-2.5 rounded-lg border text-sm font-medium transition-colors
-                       {participacion === val
-                         ? 'bg-indigo-600 border-indigo-600 text-white'
-                         : 'bg-white border-gray-300 text-gray-700 hover:border-indigo-300'}"
-              >{val}</button>
-            {/each}
-          </div>
-          <p class="text-xs text-gray-400 mt-1">{ESCALA_LABELS[participacion - 1]}</p>
-          <input type="hidden" name="participacion" value={participacion} />
+      {#if puedeEvaluar}
+        <div class="space-y-2">
+          <h2 class="font-semibold text-gray-900">Observación puntual</h2>
+          <p class="text-sm text-gray-600">Se guarda lo que actives solo para la selección. Los demás alumnos quedan sin cambios.</p>
+          <p class="text-sm text-gray-600">
+            Solo Tarea y Participación suman si activás «Incluir observaciones puntuales» en el
+            <a class="font-medium text-indigo-700 underline" href="/cursos/{cursoSeleccionado?.id}/promedio">promedio</a>.
+          </p>
+          {#each criterios as criterio (criterio.campo)}
+            {@const campo = criterio.campo}
+            <div class="rounded-xl border border-gray-200 px-3 py-1 {activos[campo] ? 'bg-indigo-50' : 'bg-white'}">
+              <button type="button" role="switch" aria-checked={!!activos[campo]}
+                onclick={() => { activos[campo] = !activos[campo]; }}
+                class="flex min-h-12 w-full items-center justify-between gap-2 text-left text-sm font-medium text-gray-900">
+                {criterio.nombre}
+                <span class="inline-flex h-6 w-11 shrink-0 items-center rounded-full {activos[campo] ? 'bg-indigo-600' : 'bg-gray-300'}">
+                  <span class="h-4 w-4 rounded-full bg-white shadow transition-transform {activos[campo] ? 'translate-x-6' : 'translate-x-1'}"></span>
+                </span>
+              </button>
+              {#if activos[campo]}
+                <div role="group" aria-label={criterio.nombre} class="mb-2 flex gap-2">
+                  {#each criterio.opciones as opcion}
+                    <button type="button" aria-pressed={valores[campo] === opcion.valor}
+                      onclick={() => { valores[campo] = opcion.valor; }}
+                      class="min-h-11 flex-1 rounded-lg border text-sm font-semibold
+                        {valores[campo] === opcion.valor
+                          ? 'border-indigo-600 bg-indigo-600 text-white'
+                          : 'border-gray-300 bg-white text-gray-700 hover:border-indigo-300'}">
+                      {opcion.texto}
+                    </button>
+                  {/each}
+                </div>
+                {#if criterio.opciones === escala}
+                  <p class="mb-2 text-xs text-gray-600">{ESCALA_LABELS[Number(valores[campo]) - 1]}</p>
+                {/if}
+                <input type="hidden" name={campo} value={valores[campo]} />
+              {/if}
+            </div>
+          {/each}
         </div>
       {/if}
 
       <!-- Observación libre -->
       <div>
         <label for="obs" class="form-label">
-          Observación <span class="text-gray-400 font-normal">(opcional)</span>
+          Nota interna {#if conIndicadores}<span class="text-gray-500 font-normal">(opcional)</span>{/if}
         </label>
         <textarea
           id="obs"
+          required={!conIndicadores}
           name="observacionTexto"
           bind:value={observacionTexto}
           rows="3"
@@ -394,7 +393,7 @@
       <button
         type="submit"
         class="btn-primary w-full"
-        disabled={guardando || seleccionados.size === 0}
+        disabled={guardando || seleccionados.size === 0 || (!conIndicadores && !observacionTexto.trim())}
       >
         {#if guardando}
           Guardando...

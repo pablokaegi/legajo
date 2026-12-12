@@ -1,7 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { listarAlumnosDeCurso, listarCursos } from '$lib/server/services/cursos.js';
 import { toMoodleErrorMessage } from '$lib/server/moodle/errors.js';
-import { alcancePreceptoria, puedeVerCurso } from '$lib/server/services/authz.js';
+import { alcancePreceptoria, puedeVerCurso, puedeEvaluarCurso, puedeVerEvidenciasDeGabinete } from '$lib/server/services/authz.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -17,6 +17,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
   const preceptoria = await alcancePreceptoria(locals.usuario.usuarioId);
   const puedePreceptoria = preceptoria === null || preceptoria.includes(cursoId);
   const puedeReincorporar = puedePreceptoria;
+  const puedeEvaluar = await puedeEvaluarCurso(locals.usuario.usuarioId, cursoId);
+  const puedePromedio = puedeEvaluar || await puedeVerEvidenciasDeGabinete(locals.usuario.usuarioId, cursoId);
   let cursoNombre = `Curso ${cursoId}`;
 
   try {
@@ -26,8 +28,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     ]);
     const curso = cursos.find((c) => c.id === cursoId);
     if (curso) cursoNombre = curso.displayname || curso.fullname;
-    return { alumnos, cursoId, cursoNombre, puedePreceptoria, puedeReincorporar, error: null };
+    return { alumnos, cursoId, cursoNombre, puedePreceptoria, puedeReincorporar, puedeEvaluar, puedePromedio, error: null };
   } catch (err) {
-    return { alumnos: [], cursoId, cursoNombre, puedePreceptoria, puedeReincorporar, error: toMoodleErrorMessage(err) };
+    return { alumnos: [], cursoId, cursoNombre, puedePreceptoria, puedeReincorporar, puedeEvaluar, puedePromedio, error: toMoodleErrorMessage(err) };
   }
 };

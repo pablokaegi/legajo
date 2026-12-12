@@ -69,26 +69,37 @@ export class MoodleAdapterV1 implements IMoodleAdapter {
   }
 
   async getGradeItems(courseId: number, userId: number): Promise<MoodleUserGrades> {
-    // gradereport_user_get_grade_items devuelve { usergrades: [...] }
-    const result = await this.call<{ usergrades: Array<{
-      courseid: number;
-      userid: number;
-      userfullname: string;
-      gradeitems: MoodleGradeItemRest[];
-    }> }>('gradereport_user_get_grade_items', {
-      courseid: courseId,
-      userid: userId
-    });
-
-    const entry = result.usergrades?.find((user) => user.userid === userId && user.courseid === courseId);
-    if (!entry || !Array.isArray(entry.gradeitems)) {
+    const [entry] = await this.getGradeItemsForCourse(courseId, [userId]);
+    if (!entry) {
       throw new Error('Moodle no devolvió el informe del estudiante y curso solicitados.');
     }
+    return entry;
+  }
 
-    return {
-      userid: entry.userid,
-      userfullname: entry.userfullname,
-      gradeitems: entry.gradeitems.map(normalizarItemCalificacion)
-    };
+  // Con más de un ID usar únicamente para la matrícula completa ya autorizada.
+  // Moodle acepta userid=0 (todo el curso) o un único ID, nunca una lista.
+  async getGradeItemsForCourse(courseId: number, activeUserIds: number[]): Promise<MoodleUserGrades[]> {
+    if (!activeUserIds.length) return [];
+    if (![courseId, ...activeUserIds].every(id => Number.isSafeInteger(id) && id > 0)) {
+      throw new Error('Identificador de curso o estudiante inválido.');
+    }
+    const allowed = new Set(activeUserIds);
+    type Report = Omit<MoodleUserGrades, 'gradeitems'> & { courseid: number; gradeitems: MoodleGradeItemRest[] };
+    const result = await this.call<{ usergrades: Report[] }>('gradereport_user_get_grade_items', {
+      courseid: courseId,
+      userid: allowed.size === 1 ? activeUserIds[0] : 0
+    });
+
+    // Descartar también informes ambiguos para poder reintentarlos por separado.
+    const reports = new Map<number, MoodleUserGrades | null>();
+    for (const entry of result.usergrades ?? []) {
+      if (entry.courseid !== courseId || !allowed.has(entry.userid)) continue;
+      reports.set(entry.userid, reports.has(entry.userid) || !Array.isArray(entry.gradeitems) ? null : {
+        userid: entry.userid,
+        userfullname: entry.userfullname,
+        gradeitems: entry.gradeitems.map(normalizarItemCalificacion)
+      });
+    }
+    return [...reports.values()].filter(entry => entry !== null);
   }
 }

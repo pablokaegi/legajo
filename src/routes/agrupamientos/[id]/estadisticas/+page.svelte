@@ -254,7 +254,7 @@
             <thead>
               <tr class="text-xs text-gray-500 border-b border-gray-200">
                 <th class="text-left font-medium py-1.5">Alumno</th>
-                <th class="text-center font-medium py-1.5">Actitud</th>
+            <th class="text-center font-medium py-1.5">Conducta</th>
                 <th class="text-center font-medium py-1.5">Particip.</th>
                 <th class="text-center font-medium py-1.5">Tareas</th>
                 <th class="text-center font-medium py-1.5">Faltas</th>

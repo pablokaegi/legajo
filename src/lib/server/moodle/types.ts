@@ -59,12 +59,14 @@ export interface MoodleSearchUsersResponse {
 export interface MoodleGradeItem {
   id: number;
   itemname: string | null;      // null para el total del curso
-  itemtype: string;             // 'course' | 'category' | 'mod'
+  itemtype: string;             // 'course' | 'category' | 'mod' | 'manual'
   itemmodule: string | null;    // 'assign' | 'quiz' | 'forum' | etc.
   iteminstance?: number | null;
   itemnumber?: number | null;
   idnumber?: string | null;
   scaleid?: number | null;
+  outcomeid?: number | null;
+  status?: string | null;       // estado de agregación, si Moodle lo informa
   gradedategraded?: number | null;
   gradeishidden?: boolean | null;
   gradehiddenbydate?: boolean | null;
@@ -99,4 +101,5 @@ export interface IMoodleAdapter {
   getEnrolledUsers(courseId: number): Promise<MoodleUser[]>;
   searchUsers(query: string): Promise<MoodleUser[]>;
   getGradeItems(courseId: number, userId: number): Promise<MoodleUserGrades>;
+  getGradeItemsForCourse?(courseId: number, activeUserIds: number[]): Promise<MoodleUserGrades[]>;
 }

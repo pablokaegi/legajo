@@ -1,7 +1,7 @@
 // Perfil integrado del alumno: cruza datos de conducta de legajo
 // (observaciones, faltas, amonestaciones) con las notas académicas de Moodle.
 
-import { inArray } from 'drizzle-orm';
+import { and, inArray, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { observaciones, faltasAlumnos, amonestaciones } from '../db/schema.js';
 import { moodle } from '../moodle/client.js';
@@ -22,7 +22,8 @@ export async function obtenerConducta(alumnoIds: number[]): Promise<Map<number, 
   if (alumnoIds.length === 0) return result;
 
   const [obs, fal, amo] = await Promise.all([
-    db.select().from(observaciones).where(inArray(observaciones.alumnoMoodleId, alumnoIds)),
+    // Las valoraciones por excepción quedan en el promedio del curso que las originó.
+    db.select().from(observaciones).where(and(inArray(observaciones.alumnoMoodleId, alumnoIds), isNull(observaciones.claseId))),
     db.select().from(faltasAlumnos).where(inArray(faltasAlumnos.alumnoMoodleId, alumnoIds)),
     db.select().from(amonestaciones).where(inArray(amonestaciones.alumnoMoodleId, alumnoIds))
   ]);

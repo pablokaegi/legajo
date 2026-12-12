@@ -91,7 +91,9 @@
           <tbody>
             {#each resumen as m (m.id)}
               <tr class="border-b border-gray-100">
-                <th scope="row"><a class="inline-block py-1 text-indigo-800 hover:underline" href={'/cursos/'+m.id+'/alumnos/'+estudiante.id+'/notas'}>{corta(m.nombre)}</a></th>
+                <th scope="row"><a class="inline-block py-1 text-indigo-800 hover:underline" href={'/cursos/'+m.id+'/alumnos/'+estudiante.id+'/notas'}>{corta(m.nombre)}</a>
+                  <a class="block text-xs font-medium underline text-indigo-700 print:hidden" href={'/cursos/'+m.id+'/promedio?alumno='+estudiante.id}>Ver promedio</a>
+                </th>
                 {#if m.errorLectura}<td colspan={hayOtras ? 3 : 2}>Lectura pendiente</td>
                 {:else}
                   <td>{@render notasDe(m.diez,10)}</td>
